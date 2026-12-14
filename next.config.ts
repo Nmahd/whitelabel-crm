@@ -11,6 +11,7 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  serverExternalPackages: ['pg', 'mysql2', 'mongodb', 'firebase-admin'],
   experimental: {
     optimizePackageImports: ['lucide-react'],
   },
