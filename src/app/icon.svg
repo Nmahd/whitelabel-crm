@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="gwBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="gwGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fcd34d"/>
+      <stop offset="100%" stop-color="#eab308"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#gwBg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#eab308" stroke-opacity="0.35" stroke-width="1.5"/>
+  <rect x="12" y="50" width="40" height="3" rx="1.5" fill="url(#gwGold)"/>
+  <text
+    x="32"
+    y="40"
+    text-anchor="middle"
+    fill="url(#gwGold)"
+    font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+    font-size="27"
+    font-weight="800"
+    letter-spacing="-1.2"
+  >GW</text>
+</svg>

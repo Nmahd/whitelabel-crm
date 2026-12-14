@@ -1,0 +1,236 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="light"] {
+  --background: #f2f4f7;
+  --foreground: #2b303a;
+  --espo-navbar-bg: #ffffff;
+  --espo-sidebar-bg: #f8f9fb;
+  --espo-sidebar-hover: #edf1f5;
+  --espo-border: #e2e6ea;
+  --espo-surface: #ffffff;
+  --espo-surface-muted: #f8f9fb;
+  --espo-primary: #286090;
+  --espo-primary-hover: #204d74;
+  --espo-accent: #6366f1;
+  --espo-link: #337ab7;
+}
+
+[data-theme="dark"] {
+  --background: #0b0f19;
+  --foreground: #e2e8f0;
+  --espo-navbar-bg: #111827;
+  --espo-sidebar-bg: #0f172a;
+  --espo-sidebar-hover: #1e293b;
+  --espo-border: #1e293b;
+  --espo-surface: #111827;
+  --espo-surface-muted: #172033;
+  --espo-primary: #3b82f6;
+  --espo-primary-hover: #2563eb;
+  --espo-accent: #6366f1;
+  --espo-link: #60a5fa;
+  color-scheme: dark;
+}
+
+/* Dark mode surface harmonization for EspoCRM panels, tables & inputs */
+[data-theme="dark"] .bg-white {
+  background-color: var(--espo-surface) !important;
+}
+
+[data-theme="dark"] .bg-\[\#f8f9fb\],
+[data-theme="dark"] .bg-\[\#f2f4f7\],
+[data-theme="dark"] .bg-\[\#f2f2f2\],
+[data-theme="dark"] .bg-slate-50 {
+  background-color: var(--espo-surface-muted) !important;
+}
+
+[data-theme="dark"] .border-\[\#e2e6ea\],
+[data-theme="dark"] .border-slate-200,
+[data-theme="dark"] .border-slate-100 {
+  border-color: var(--espo-border) !important;
+}
+
+[data-theme="dark"] .text-\[\#2b303a\],
+[data-theme="dark"] .text-slate-900,
+[data-theme="dark"] .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+[data-theme="dark"] .text-\[\#5f6c7b\],
+[data-theme="dark"] .text-slate-600,
+[data-theme="dark"] .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background-color: #0b1220 !important;
+  color: #f1f5f9 !important;
+  border-color: #293548 !important;
+}
+
+[data-theme="dark"] .espo-panel {
+  background: var(--espo-surface) !important;
+  border-color: var(--espo-border) !important;
+}
+
+[data-theme="dark"] .espo-table th {
+  background: var(--espo-surface-muted) !important;
+  color: #94a3b8 !important;
+  border-bottom-color: var(--espo-border) !important;
+}
+
+[data-theme="dark"] .espo-table td {
+  border-bottom-color: var(--espo-border) !important;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Accessible focus rings */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--espo-primary);
+  outline-offset: 1px;
+}
+
+/* EspoCRM-style dense panels & tables */
+.espo-panel {
+  background: #ffffff;
+  border: 1px solid var(--espo-border);
+  border-radius: 6px;
+}
+
+.espo-table th {
+  background: #f8f9fb;
+  color: #5f6c7b;
+  font-size: 12px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--espo-border);
+}
+
+.espo-table td {
+  border-bottom: 1px solid #eef0f3;
+  font-size: 13px;
+}
+
+/* Smooth micro-interactions */
+@keyframes crmPopoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes crmToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes crmProgressBar {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(-20%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-popover-in {
+  animation: crmPopoverIn 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: top right;
+}
+
+.animate-toast-in {
+  animation: crmToastIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-route-progress {
+  animation: crmProgressBar 1.1s ease-in-out infinite;
+}
+
+/* Sleek thin scrollbars for sidebar & popovers */
+.crm-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.crm-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.crm-scroll::-webkit-scrollbar-thumb {
+  background: #d0d7de;
+  border-radius: 9999px;
+}
+
+.crm-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-popover-in,
+  .animate-toast-in,
+  .animate-route-progress {
+    animation: none;
+  }
+}
+
+/* Clean A4 PDF / Print Output for Invoices & Quotes */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  aside,
+  header,
+  [role="status"] {
+    display: none !important;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+  }
+}
