@@ -19,11 +19,11 @@ import {
 type DbEngine = 'supabase' | 'postgres' | 'mariadb' | 'mongodb' | 'firebase';
 
 const ENGINE_OPTIONS: Array<{ id: DbEngine; label: string; sub: string }> = [
-  { id: 'postgres', label: 'PostgreSQL', sub: 'Neon, RDS, Railway, Local' },
-  { id: 'mariadb', label: 'MariaDB / MySQL', sub: 'MySQL 8, MariaDB, VPS' },
-  { id: 'mongodb', label: 'MongoDB', sub: 'Atlas or Self-Hosted' },
-  { id: 'firebase', label: 'Firebase Firestore', sub: 'Google Cloud NoSQL' },
-  { id: 'supabase', label: 'Supabase', sub: 'Cloud or Self-Hosted' },
+  { id: 'postgres', label: 'PostgreSQL', sub: 'Neon, RDS, Railway' },
+  { id: 'mariadb', label: 'MariaDB / MySQL', sub: 'MySQL 8, MariaDB' },
+  { id: 'mongodb', label: 'MongoDB', sub: 'Atlas / Self-Hosted' },
+  { id: 'firebase', label: 'Firebase', sub: 'Cloud Firestore' },
+  { id: 'supabase', label: 'Supabase', sub: 'Cloud / Self-Hosted' },
 ];
 
 export default function SetupWizardPage() {

@@ -103,9 +103,9 @@ export async function GET() {
   return NextResponse.json({
     companyName: data?.company_name || 'OpenCRM',
     logoUrl: data?.logo_url || null,
-    themeMode: data?.theme_mode === 'light' ? 'light' : 'dark',
-    primaryColor: data?.primary_color || '#3b82f6',
-    accentColor: data?.accent_color || '#6366f1',
+    themeMode: data?.theme_mode === 'dark' ? 'dark' : 'light',
+    primaryColor: data?.primary_color || '#286090',
+    accentColor: data?.accent_color || '#286090',
     appDomain: data?.app_domain || '',
     emailDomain: data?.email_domain || '',
     emailReplyDomain: data?.email_reply_domain || '',

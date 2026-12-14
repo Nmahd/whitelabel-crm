@@ -17,14 +17,14 @@
 }
 
 [data-theme="dark"] {
-  --background: #0b0f19;
-  --foreground: #e2e8f0;
-  --espo-navbar-bg: #111827;
-  --espo-sidebar-bg: #0f172a;
-  --espo-sidebar-hover: #1e293b;
-  --espo-border: #1e293b;
-  --espo-surface: #111827;
-  --espo-surface-muted: #172033;
+  --background: #17181c;
+  --foreground: #f4f4f6;
+  --espo-navbar-bg: #202127;
+  --espo-sidebar-bg: #202127;
+  --espo-sidebar-hover: #2d2f36;
+  --espo-border: #363842;
+  --espo-surface: #25262c;
+  --espo-surface-muted: #2d2f36;
   --espo-primary: #3b82f6;
   --espo-primary-hover: #2563eb;
   --espo-accent: #6366f1;
@@ -32,57 +32,285 @@
   color-scheme: dark;
 }
 
-/* Dark mode surface harmonization for EspoCRM panels, tables & inputs */
-[data-theme="dark"] .bg-white {
-  background-color: var(--espo-surface) !important;
+/* Matte charcoal dark mode harmonization */
+[data-theme="dark"] body {
+  background-color: var(--background) !important;
+  color: var(--foreground) !important;
 }
 
-[data-theme="dark"] .bg-\[\#f8f9fb\],
-[data-theme="dark"] .bg-\[\#f2f4f7\],
-[data-theme="dark"] .bg-\[\#f2f2f2\],
-[data-theme="dark"] .bg-slate-50 {
-  background-color: var(--espo-surface-muted) !important;
+[data-theme="dark"] aside,
+[data-theme="dark"] header {
+  background-color: var(--espo-sidebar-bg) !important;
+  border-color: var(--espo-border) !important;
+  color: var(--foreground) !important;
+}
+
+[data-theme="dark"] aside a,
+[data-theme="dark"] aside button {
+  color: #d4d4d8 !important;
+}
+
+[data-theme="dark"] aside a:hover,
+[data-theme="dark"] aside button:hover {
+  background-color: #242424 !important;
+  color: #ffffff !important;
+}
+
+/* Active sidebar item & light-blue highlights */
+[data-theme="dark"] .bg-\[\#eef4fb\],
+[data-theme="dark"] .bg-\[\#edf1f5\],
+[data-theme="dark"] .bg-\[\#e8eef5\] {
+  background-color: #2a2a2a !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] aside a.bg-\[\#eef4fb\] {
+  border-left-color: var(--espo-primary) !important;
+}
+
+/* Dark translucent tints for all pastel stat cards & status badges (including /50, /60, /80) */
+[data-theme="dark"] [class*="bg-emerald-50"],
+[data-theme="dark"] [class*="bg-emerald-100"] {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.28) !important;
+  color: #6ee7b7 !important;
+}
+
+[data-theme="dark"] [class*="bg-sky-50"],
+[data-theme="dark"] [class*="bg-sky-100"],
+[data-theme="dark"] [class*="bg-blue-50"],
+[data-theme="dark"] [class*="bg-blue-100"] {
+  background-color: rgba(59, 130, 246, 0.14) !important;
+  border-color: rgba(59, 130, 246, 0.28) !important;
+  color: #93c5fd !important;
+}
+
+[data-theme="dark"] [class*="bg-violet-50"],
+[data-theme="dark"] [class*="bg-violet-100"],
+[data-theme="dark"] [class*="bg-purple-50"],
+[data-theme="dark"] [class*="bg-purple-100"],
+[data-theme="dark"] [class*="bg-indigo-50"],
+[data-theme="dark"] [class*="bg-indigo-100"] {
+  background-color: rgba(139, 92, 246, 0.14) !important;
+  border-color: rgba(139, 92, 246, 0.28) !important;
+  color: #c4b5fd !important;
+}
+
+[data-theme="dark"] [class*="bg-amber-50"],
+[data-theme="dark"] [class*="bg-amber-100"],
+[data-theme="dark"] [class*="bg-yellow-50"],
+[data-theme="dark"] [class*="bg-yellow-100"] {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(245, 158, 11, 0.28) !important;
+  color: #fcd34d !important;
+}
+
+[data-theme="dark"] [class*="bg-rose-50"],
+[data-theme="dark"] [class*="bg-rose-100"],
+[data-theme="dark"] [class*="bg-red-50"],
+[data-theme="dark"] [class*="bg-red-100"] {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+  border-color: rgba(244, 63, 94, 0.28) !important;
+  color: #fda4af !important;
+}
+
+/* Bright readable colored numbers/labels in dark mode */
+[data-theme="dark"] .text-emerald-900,
+[data-theme="dark"] .text-emerald-800,
+[data-theme="dark"] .text-emerald-700,
+[data-theme="dark"] .text-emerald-600 {
+  color: #34d399 !important;
+}
+[data-theme="dark"] .text-sky-900,
+[data-theme="dark"] .text-sky-800,
+[data-theme="dark"] .text-sky-700,
+[data-theme="dark"] .text-sky-600,
+[data-theme="dark"] .text-blue-900,
+[data-theme="dark"] .text-blue-800,
+[data-theme="dark"] .text-blue-700 {
+  color: #60a5fa !important;
+}
+[data-theme="dark"] .text-indigo-900,
+[data-theme="dark"] .text-indigo-800,
+[data-theme="dark"] .text-indigo-700,
+[data-theme="dark"] .text-indigo-600,
+[data-theme="dark"] .text-violet-900,
+[data-theme="dark"] .text-violet-800,
+[data-theme="dark"] .text-violet-700 {
+  color: #a78bfa !important;
+}
+[data-theme="dark"] .text-amber-900,
+[data-theme="dark"] .text-amber-800,
+[data-theme="dark"] .text-amber-700,
+[data-theme="dark"] .text-amber-600 {
+  color: #fbbf24 !important;
+}
+[data-theme="dark"] .text-rose-900,
+[data-theme="dark"] .text-rose-800,
+[data-theme="dark"] .text-rose-700,
+[data-theme="dark"] .text-rose-600 {
+  color: #fb7185 !important;
+}
+
+/* Harmonize all tables in dark mode */
+[data-theme="dark"] table thead th {
+  background-color: #242424 !important;
+  color: #a1a1aa !important;
+  border-bottom-color: var(--espo-border) !important;
+}
+
+[data-theme="dark"] table tbody td {
+  border-bottom-color: #262626 !important;
+  color: #e4e4e7;
+}
+
+[data-theme="dark"] table tbody tr:hover td {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+}
+
+/* Dark scrollbars */
+[data-theme="dark"] .crm-scroll::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+}
+[data-theme="dark"] .crm-scroll::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
+}
+
+/* Crisp visible skeleton loaders in dark mode */
+[data-theme="dark"] .animate-pulse [class*="bg-slate-"],
+[data-theme="dark"] .animate-pulse[class*="bg-slate-"] {
+  background-color: #363844 !important;
+}
+
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .bg-white\/95,
+[data-theme="dark"] .hover\:bg-white:hover {
+  background-color: var(--espo-surface) !important;
+  color: var(--foreground) !important;
+}
+
+/* Catch all light slate/hex surfaces across all 30+ CRM pages */
+[data-theme="dark"] [class*="bg-slate-50"],
+[data-theme="dark"] [class*="bg-slate-100"],
+[data-theme="dark"] [class*="bg-slate-200"],
+[data-theme="dark"] [class*="bg-[#f"],
+[data-theme="dark"] [class*="bg-[#e"] {
+  background-color: #222329 !important;
+}
+
+[data-theme="dark"] [class*="bg-[#e7f1fb]"],
+[data-theme="dark"] [class*="bg-[#e8f0f9]"],
+[data-theme="dark"] [class*="bg-[#e8f1fb]"],
+[data-theme="dark"] [class*="bg-[#eef4fb]"],
+[data-theme="dark"] [class*="bg-[#eef5fd]"],
+[data-theme="dark"] [class*="bg-[#f0f6fc]"],
+[data-theme="dark"] [class*="bg-[#f1f6fc]"],
+[data-theme="dark"] [class*="bg-[#f4f6fc]"],
+[data-theme="dark"] [class*="bg-[#f5f8fc]"],
+[data-theme="dark"] [class*="bg-[#f5f9ff]"] {
+  background-color: #2d2f36 !important;
+  color: #f4f4f6 !important;
+}
+
+[data-theme="dark"] [class*="bg-[#fff8d6]"],
+[data-theme="dark"] [class*="bg-[#fffdf0]"] {
+  background-color: rgba(59, 130, 246, 0.08) !important;
+}
+
+[data-theme="dark"] .divide-\[\#e6e9ed\] > :not(:last-child),
+[data-theme="dark"] .border-\[\#dce1e7\] {
+  border-color: var(--espo-border) !important;
+}
+
+[data-theme="dark"] .text-\[\#1e293b\],
+[data-theme="dark"] .text-\[\#1f3b5c\],
+[data-theme="dark"] .text-\[\#1f4e78\],
+[data-theme="dark"] .text-\[\#23527c\],
+[data-theme="dark"] .text-\[\#2b303a\],
+[data-theme="dark"] .text-\[\#2c3e50\],
+[data-theme="dark"] .text-\[\#4a5568\] {
+  color: #e4e4e7 !important;
+}
+
+[data-theme="dark"] .text-\[\#5f6c7b\] {
+  color: #a1a1aa !important;
+}
+
+[data-theme="dark"] .text-\[\#286090\],
+[data-theme="dark"] .text-\[\#337ab7\] {
+  color: #60a5fa !important;
+}
+
+[data-theme="dark"] .bg-\[\#286090\] {
+  background-color: #3b82f6 !important;
+}
+
+[data-theme="dark"] .hover\:bg-\[\#edf1f5\]:hover,
+[data-theme="dark"] .hover\:bg-slate-50:hover,
+[data-theme="dark"] .hover\:bg-slate-100:hover {
+  background-color: var(--espo-sidebar-hover) !important;
 }
 
 [data-theme="dark"] .border-\[\#e2e6ea\],
+[data-theme="dark"] .border-\[\#dcdcdc\],
+[data-theme="dark"] .border-\[\#e6e9ed\],
 [data-theme="dark"] .border-slate-200,
+[data-theme="dark"] .border-slate-300,
 [data-theme="dark"] .border-slate-100 {
   border-color: var(--espo-border) !important;
 }
 
 [data-theme="dark"] .text-\[\#2b303a\],
 [data-theme="dark"] .text-slate-900,
-[data-theme="dark"] .text-slate-800 {
-  color: #f1f5f9 !important;
+[data-theme="dark"] .text-slate-800,
+[data-theme="dark"] .text-slate-700 {
+  color: #f4f4f5 !important;
 }
 
 [data-theme="dark"] .text-\[\#5f6c7b\],
+[data-theme="dark"] .text-\[\#6c7a89\],
+[data-theme="dark"] .text-\[\#7a8699\],
 [data-theme="dark"] .text-slate-600,
-[data-theme="dark"] .text-slate-500 {
-  color: #94a3b8 !important;
+[data-theme="dark"] .text-slate-500,
+[data-theme="dark"] .text-slate-400 {
+  color: #b4b8c4 !important;
 }
 
 [data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
 [data-theme="dark"] select,
 [data-theme="dark"] textarea {
-  background-color: #0b1220 !important;
-  color: #f1f5f9 !important;
-  border-color: #293548 !important;
+  background-color: #1c1d22 !important;
+  color: #f4f4f6 !important;
+  border-color: #3a3d47 !important;
+  border-radius: 8px;
 }
 
-[data-theme="dark"] .espo-panel {
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: #8b909e !important;
+}
+
+[data-theme="dark"] .espo-panel,
+[data-theme="dark"] .rounded.border.bg-white,
+[data-theme="dark"] .rounded-lg.border.bg-white {
   background: var(--espo-surface) !important;
   border-color: var(--espo-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
 }
 
 [data-theme="dark"] .espo-table th {
-  background: var(--espo-surface-muted) !important;
-  color: #94a3b8 !important;
+  background: #242424 !important;
+  color: #a1a1aa !important;
   border-bottom-color: var(--espo-border) !important;
 }
 
 [data-theme="dark"] .espo-table td {
-  border-bottom-color: var(--espo-border) !important;
+  border-bottom-color: #262626 !important;
+}
+
+[data-theme="dark"] .espo-table tr:hover td {
+  background-color: rgba(255, 255, 255, 0.025) !important;
 }
 
 @theme inline {

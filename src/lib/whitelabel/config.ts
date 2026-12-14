@@ -43,9 +43,9 @@ export interface ServerEmailConfig {
 export const DEFAULT_BRANDING: PublicBranding = {
   companyName: 'OpenCRM',
   logoUrl: null,
-  themeMode: 'dark',
-  primaryColor: '#3b82f6',
-  accentColor: '#6366f1',
+  themeMode: 'light',
+  primaryColor: '#286090',
+  accentColor: '#286090',
   appDomain: null,
   emailDomain: null,
   emailReplyDomain: null,
@@ -75,7 +75,7 @@ export async function getPublicBranding(): Promise<PublicBranding> {
     return {
       companyName: data.company_name || 'OpenCRM',
       logoUrl: data.logo_url || null,
-      themeMode: data.theme_mode === 'light' ? 'light' : 'dark',
+      themeMode: data.theme_mode === 'dark' ? 'dark' : 'light',
       primaryColor: data.primary_color || '#3b82f6',
       accentColor: data.accent_color || '#6366f1',
       appDomain: data.app_domain || null,

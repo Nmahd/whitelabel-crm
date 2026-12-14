@@ -32,7 +32,7 @@ export default function SalesPipelineFunnel({ data }: { data: StageSummary[] }) 
       <div className="flex items-center justify-center py-2">
         {totalCount === 0 ? (
           <div className="h-[168px] flex items-center justify-center text-xs text-slate-400">
-            No pipeline opportunities in Supabase yet.
+            No pipeline opportunities yet.
           </div>
         ) : (
           <svg
@@ -59,7 +59,7 @@ export default function SalesPipelineFunnel({ data }: { data: StageSummary[] }) 
                   <polygon
                     points={`${x1},${y1} ${x2},${y1} ${x3},${y2} ${x4},${y2}`}
                     fill={item.color}
-                    opacity={stat.count > 0 ? 0.95 : 0.35}
+                    opacity={stat.count > 0 ? 0.96 : 0.62}
                   >
                     <title>
                       {item.stage}: {stat.count} (${stat.amount.toLocaleString()})

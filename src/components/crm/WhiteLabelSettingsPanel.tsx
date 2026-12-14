@@ -21,7 +21,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useBranding } from '@/components/crm/BrandingThemeProvider';
-import { extractColorsFromLogoFile } from '@/lib/whitelabel/color-extract';
 
 interface DnsRecordItem {
   type: 'TXT' | 'CNAME' | 'MX';
@@ -33,7 +32,8 @@ interface DnsRecordItem {
 }
 
 export default function WhiteLabelSettingsPanel() {
-  const { refreshBranding, applyThemeVars } = useBranding();
+  const { branding, refreshBranding, applyThemeVars } = useBranding();
+  const themeMode = branding.themeMode;
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -43,9 +43,7 @@ export default function WhiteLabelSettingsPanel() {
 
   const [companyName, setCompanyName] = useState('OpenCRM');
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
-  const [themeMode, setThemeMode] = useState<'dark' | 'light'>('dark');
-  const [primaryColor, setPrimaryColor] = useState('#3b82f6');
-  const [accentColor, setAccentColor] = useState('#6366f1');
+  const [primaryColor, setPrimaryColor] = useState('#286090');
   const [appDomain, setAppDomain] = useState('');
   const [emailDomain, setEmailDomain] = useState('');
   const [emailReplyDomain, setEmailReplyDomain] = useState('');
@@ -86,15 +84,13 @@ export default function WhiteLabelSettingsPanel() {
   const loadSettings = useCallback(async (showSpinner = false) => {
     if (showSpinner) setLoading(true);
     try {
-      const res = await fetch('/api/admin/whitelabel');
+      const res = await fetch('/api/admin/whitelabel', { cache: 'no-store' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load white-label settings');
 
       setCompanyName(data.companyName || 'OpenCRM');
       setLogoUrl(data.logoUrl || null);
-      setThemeMode(data.themeMode === 'light' ? 'light' : 'dark');
-      setPrimaryColor(data.primaryColor || '#3b82f6');
-      setAccentColor(data.accentColor || '#6366f1');
+      setPrimaryColor(data.primaryColor || '#286090');
       setAppDomain(data.appDomain || '');
       setEmailDomain(data.emailDomain || '');
       setEmailReplyDomain(data.emailReplyDomain || '');
@@ -118,16 +114,14 @@ export default function WhiteLabelSettingsPanel() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/admin/whitelabel')
+    fetch('/api/admin/whitelabel', { cache: 'no-store' })
       .then(async (res) => ({ ok: res.ok, data: await res.json() }))
       .then(({ ok, data }) => {
         if (!active) return;
         if (!ok) throw new Error(data.error || 'Failed to load white-label settings');
         setCompanyName(data.companyName || 'OpenCRM');
         setLogoUrl(data.logoUrl || null);
-        setThemeMode(data.themeMode === 'light' ? 'light' : 'dark');
-        setPrimaryColor(data.primaryColor || '#3b82f6');
-        setAccentColor(data.accentColor || '#6366f1');
+        setPrimaryColor(data.primaryColor || '#286090');
         setAppDomain(data.appDomain || '');
         setEmailDomain(data.emailDomain || '');
         setEmailReplyDomain(data.emailReplyDomain || '');
@@ -161,15 +155,7 @@ export default function WhiteLabelSettingsPanel() {
     setUploadingLogo(true);
     setMsg(null);
     try {
-      // Auto-extract brand colors from uploaded logo
-      const extracted = await extractColorsFromLogoFile(file);
-      setPrimaryColor(extracted.primaryColor);
-      setAccentColor(extracted.accentColor);
-      applyThemeVars({
-        primaryColor: extracted.primaryColor,
-        accentColor: extracted.accentColor,
-      });
-
+      // Upload logo without overriding global blue theme
       const form = new FormData();
       form.append('file', file);
       const res = await fetch('/api/admin/whitelabel', { method: 'POST', body: form });
@@ -178,20 +164,10 @@ export default function WhiteLabelSettingsPanel() {
 
       setLogoUrl(data.logoUrl);
 
-      // Persist extracted colors alongside logo
-      await fetch('/api/admin/whitelabel', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          primaryColor: extracted.primaryColor,
-          accentColor: extracted.accentColor,
-        }),
-      });
-
       await refreshBranding();
       setMsg({
         type: 'ok',
-        text: `Logo uploaded & theme colors auto-extracted (${extracted.primaryColor}, ${extracted.accentColor}).`,
+        text: 'Company logo updated.',
       });
     } catch (err) {
       setMsg({ type: 'err', text: err instanceof Error ? err.message : 'Logo upload failed' });
@@ -212,7 +188,7 @@ export default function WhiteLabelSettingsPanel() {
           companyName,
           themeMode,
           primaryColor,
-          accentColor,
+          accentColor: primaryColor,
           appDomain,
           emailDomain,
           emailReplyDomain: emailReplyDomain || (emailDomain ? `reply.${emailDomain}` : ''),
@@ -234,7 +210,7 @@ export default function WhiteLabelSettingsPanel() {
       setSmtpPass('');
       setBrevoInboundSecret('');
       setCloudflareApiToken('');
-      applyThemeVars({ companyName, themeMode, primaryColor, accentColor, logoUrl });
+      applyThemeVars({ companyName, themeMode, primaryColor, accentColor: primaryColor, logoUrl });
       await refreshBranding();
       await loadSettings();
       setMsg({ type: 'ok', text: 'White-label branding, theme, and domain settings saved.' });
@@ -285,6 +261,21 @@ export default function WhiteLabelSettingsPanel() {
       setMsg({ type: 'err', text: err instanceof Error ? err.message : 'DNS error' });
     } finally {
       setDnsLoading(null);
+    }
+  }
+
+  async function handleThemeSwitch(nextMode: 'dark' | 'light') {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.theme = nextMode;
+    }
+    applyThemeVars({ themeMode: nextMode });
+    const res = await fetch('/api/admin/whitelabel', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ themeMode: nextMode }),
+    });
+    if (res.ok) {
+      await refreshBranding();
     }
   }
 
@@ -382,7 +373,7 @@ export default function WhiteLabelSettingsPanel() {
             <div>
               <label className="block text-xs font-medium mb-1">Company Logo (PNG, JPG, WEBP, SVG)</label>
               <div className="flex items-center gap-3">
-                <div className="h-12 w-28 rounded-md border border-[var(--espo-border)] flex items-center justify-center overflow-hidden bg-slate-900/40 p-1">
+                <div className="h-12 w-28 rounded-md border border-[var(--espo-border)] flex items-center justify-center overflow-hidden bg-[var(--espo-surface-muted)] p-1">
                   {logoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={logoUrl} alt={companyName} className="max-h-full max-w-full object-contain" />
@@ -396,7 +387,7 @@ export default function WhiteLabelSettingsPanel() {
                   ) : (
                     <Upload className="h-3.5 w-3.5" />
                   )}
-                  Upload & Extract Colors
+                  Upload Logo
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp,image/svg+xml"
@@ -414,75 +405,26 @@ export default function WhiteLabelSettingsPanel() {
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setThemeMode('dark');
-                    applyThemeVars({ themeMode: 'dark' });
-                  }}
-                  className={`flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
-                    themeMode === 'dark'
-                      ? 'border-[var(--espo-primary)] bg-blue-500/15 text-blue-400'
+                  onClick={() => void handleThemeSwitch('light')}
+                  className={`flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-xs font-medium cursor-pointer ${
+                    themeMode === 'light'
+                      ? 'border-[#286090] bg-blue-500/15 text-[#286090]'
                       : 'border-[var(--espo-border)] text-slate-400'
                   }`}
                 >
-                  <Moon className="h-3.5 w-3.5" /> Dark Mode (Default)
+                  <Sun className="h-3.5 w-3.5" /> Light Mode (Default)
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setThemeMode('light');
-                    applyThemeVars({ themeMode: 'light' });
-                  }}
-                  className={`flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
-                    themeMode === 'light'
-                      ? 'border-[var(--espo-primary)] bg-blue-500/15 text-blue-500'
+                  onClick={() => void handleThemeSwitch('dark')}
+                  className={`flex items-center justify-center gap-2 rounded-md border px-3 py-2 text-xs font-medium cursor-pointer ${
+                    themeMode === 'dark'
+                      ? 'border-[#60a5fa] bg-blue-500/15 text-[#60a5fa]'
                       : 'border-[var(--espo-border)] text-slate-400'
                   }`}
                 >
-                  <Sun className="h-3.5 w-3.5" /> Light Mode
+                  <Moon className="h-3.5 w-3.5" /> Dark Mode
                 </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium mb-1">Primary Brand Color</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={primaryColor}
-                    onChange={(e) => {
-                      setPrimaryColor(e.target.value);
-                      applyThemeVars({ primaryColor: e.target.value });
-                    }}
-                    className="h-9 w-12 rounded border border-[var(--espo-border)] cursor-pointer bg-transparent"
-                  />
-                  <input
-                    type="text"
-                    value={primaryColor}
-                    onChange={(e) => setPrimaryColor(e.target.value)}
-                    className="w-full rounded-md border px-2.5 py-1.5 text-xs font-mono"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">Accent Color</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={accentColor}
-                    onChange={(e) => {
-                      setAccentColor(e.target.value);
-                      applyThemeVars({ accentColor: e.target.value });
-                    }}
-                    className="h-9 w-12 rounded border border-[var(--espo-border)] cursor-pointer bg-transparent"
-                  />
-                  <input
-                    type="text"
-                    value={accentColor}
-                    onChange={(e) => setAccentColor(e.target.value)}
-                    className="w-full rounded-md border px-2.5 py-1.5 text-xs font-mono"
-                  />
-                </div>
               </div>
             </div>
           </div>
@@ -679,7 +621,11 @@ export default function WhiteLabelSettingsPanel() {
                   ? 'Auto-push DNS records to Cloudflare'
                   : 'Save Cloudflare API Token above to enable 1-click sync'
               }
-              className="inline-flex items-center gap-1.5 rounded-md bg-amber-600/90 hover:bg-amber-500 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40"
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                hasCloudflareApiToken
+                  ? 'bg-amber-600 hover:bg-amber-500 text-white'
+                  : 'border border-[var(--espo-border)] bg-[var(--espo-surface-muted)] text-slate-500 cursor-not-allowed'
+              }`}
             >
               {dnsLoading === 'cloudflare-sync' ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

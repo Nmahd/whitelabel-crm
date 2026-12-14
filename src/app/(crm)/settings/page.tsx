@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { isSuperAdminUser } from '@/lib/auth/super-admin';
 import WhiteLabelSettingsPanel from '@/components/crm/WhiteLabelSettingsPanel';
+import DatabaseSettingsPanel from '@/components/crm/DatabaseSettingsPanel';
 import type { LeadCaptureKey, MemberSalesStats } from '@/types/crm';
 import {
   KeyRound,
@@ -274,7 +275,12 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      {isSuperAdmin && <WhiteLabelSettingsPanel />}
+      {isSuperAdmin && (
+        <>
+          <WhiteLabelSettingsPanel />
+          <DatabaseSettingsPanel />
+        </>
+      )}
 
       {/* Super Admin Only: Team Sales & Email Performance */}
       {isSuperAdmin && (

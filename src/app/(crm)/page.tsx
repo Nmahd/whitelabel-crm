@@ -303,7 +303,7 @@ export default async function DashboardPage() {
           </div>
           {leads.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-400 my-auto">
-              No leads in Supabase yet.
+              No leads yet.
             </div>
           ) : (
             <div className="divide-y divide-[#f0f2f5] text-[12px]">

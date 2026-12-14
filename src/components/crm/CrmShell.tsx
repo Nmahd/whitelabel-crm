@@ -1468,7 +1468,7 @@ export default function CrmShell({
               onClick={handleLogout}
               title="Log out"
               aria-label="Log out"
-              className="p-1.5 text-[#5f6c7b] hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
+              className="p-1.5 text-[#5f6c7b] hover:text-[#2b303a] hover:bg-[#edf1f5] rounded-md transition-colors cursor-pointer"
             >
               <LogOut className="h-4 w-4" />
             </button>

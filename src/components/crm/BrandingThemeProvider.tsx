@@ -38,25 +38,17 @@ const BrandingContext = createContext<BrandingContextValue>({
   applyThemeVars: () => {},
 });
 
-function darkenHex(hex: string, amount = 0.15): string {
-  const clean = hex.replace('#', '');
-  if (clean.length !== 6) return hex;
-  const r = Math.max(0, Math.round(parseInt(clean.slice(0, 2), 16) * (1 - amount)));
-  const g = Math.max(0, Math.round(parseInt(clean.slice(2, 4), 16) * (1 - amount)));
-  const b = Math.max(0, Math.round(parseInt(clean.slice(4, 6), 16) * (1 - amount)));
-  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b
-    .toString(16)
-    .padStart(2, '0')}`;
-}
-
 function applyDomTheme(state: BrandingState) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.dataset.theme = state.themeMode;
-  root.style.setProperty('--espo-primary', state.primaryColor);
-  root.style.setProperty('--espo-primary-hover', darkenHex(state.primaryColor, 0.16));
-  root.style.setProperty('--espo-accent', state.accentColor);
-  root.style.setProperty('--espo-link', state.primaryColor);
+  const primary = state.themeMode === 'dark' ? '#3b82f6' : '#286090';
+  const hover = state.themeMode === 'dark' ? '#2563eb' : '#204d74';
+  const link = state.themeMode === 'dark' ? '#60a5fa' : '#337ab7';
+  root.style.setProperty('--espo-primary', primary);
+  root.style.setProperty('--espo-primary-hover', hover);
+  root.style.setProperty('--espo-accent', primary);
+  root.style.setProperty('--espo-link', link);
 }
 
 export function BrandingThemeProvider({
