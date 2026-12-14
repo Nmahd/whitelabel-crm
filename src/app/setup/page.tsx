@@ -99,7 +99,16 @@ export default function SetupWizardPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'test', ...buildDbPayload() }),
       });
-      const json = await res.json();
+      const rawText = await res.text();
+      let json: { ok?: boolean; message?: string; error?: string } = {};
+      try {
+        json = JSON.parse(rawText);
+      } catch {
+        json = {
+          ok: false,
+          error: `Server returned HTTP ${res.status} (timeout or gateway error). Check DB Network Access / URI.`,
+        };
+      }
       setTestResult({ ok: Boolean(json.ok), message: json.message || json.error || 'Done' });
     } catch (err) {
       setTestResult({
@@ -130,9 +139,26 @@ export default function SetupWizardPage() {
           adminPassword,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        setError(json.error || 'Setup failed');
+      const rawText = await res.text();
+      let json: {
+        error?: string;
+        engine: string;
+        migrationsCount: number;
+        adminEmail: string;
+        savedConfigFile: boolean;
+        envSnippet: string;
+      } | null = null;
+      try {
+        json = JSON.parse(rawText);
+      } catch {
+        setError(
+          `Server returned HTTP ${res.status} (timeout or gateway error). Ensure your DB allows external connections (e.g. 0.0.0.0/0 in Atlas).`
+        );
+        setSubmitting(false);
+        return;
+      }
+      if (!res.ok || !json) {
+        setError(json?.error || 'Setup failed');
         setSubmitting(false);
         return;
       }

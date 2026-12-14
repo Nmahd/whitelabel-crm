@@ -13,7 +13,10 @@ const clientCache = new Map<string, MongoClient>();
 async function getDb(uri: string, dbName: string) {
   let client = clientCache.get(uri);
   if (!client) {
-    client = new MongoClient(uri);
+    client = new MongoClient(uri, {
+      serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 5000,
+    });
     await client.connect();
     clientCache.set(uri, client);
   }
@@ -110,63 +113,30 @@ export class MongoAdapter implements DbAdapter {
       await db.command({ ping: 1 });
       return { ok: true, message: `MongoDB (${this.dbName}) connection verified.` };
     } catch (err) {
-      return { ok: false, message: err instanceof Error ? err.message : 'MongoDB connection failed' };
+      const msg = err instanceof Error ? err.message : 'MongoDB connection failed';
+      return {
+        ok: false,
+        message: msg.includes('timed out') || msg.includes('Server selection')
+          ? `${msg} (Check MongoDB Atlas Network Access -> allow 0.0.0.0/0 for cloud hosting).`
+          : msg,
+      };
     }
   }
 
   async initSchema(): Promise<{ ok: boolean; tablesInitialized: number; message: string }> {
     const db = await getDb(this.uri, this.dbName);
-    const collections = [
-      'crm_users',
-      'profiles',
-      'organization_settings',
-      'accounts',
-      'contacts',
-      'leads',
-      'opportunities',
-      'tasks',
-      'calls',
-      'meetings',
-      'cases',
-      'quotes',
-      'invoices',
-      'products',
-      'documents',
-      'campaigns',
-      'target_lists',
-      'target_list_entries',
-      'email_templates',
-      'emails',
-      'knowledge_base_articles',
-      'teams',
-      'team_members',
-      'workflows',
-      'custom_entities',
-      'custom_entity_records',
-      'lead_capture_keys',
-      'notes',
-      'notifications',
-      'record_favorites',
-      'record_followers',
-      'audit_logs',
-    ];
 
-    const existing = new Set((await db.listCollections().toArray()).map((c) => c.name));
-    for (const col of collections) {
-      if (!existing.has(col)) {
-        await db.createCollection(col);
-      }
-    }
-
+    // MongoDB creates collections automatically on first write; only seed organization_settings
+    // so serverless installs complete in <500ms without hitting 10s gateway timeouts.
     await db.collection('organization_settings').updateOne(
       { id: 1 },
       {
         $setOnInsert: {
           id: 1,
           company_name: 'OpenCRM',
-          theme_mode: 'dark',
-          primary_color: '#3b82f6',
-          accent_color: '#6366f1',
+          theme_mode: 'light',
+          primary_color: '#286090',
+          accent_color: '#286090',
           dns_records: [],
           dns_verified: false,
           setup_completed: false,
@@ -178,8 +148,8 @@ export class MongoAdapter implements DbAdapter {
 
     return {
       ok: true,
-      tablesInitialized: collections.length,
-      message: 'MongoDB collections initialized.',
+      tablesInitialized: 1,
+      message: 'MongoDB database initialized.',
     };
   }
 
