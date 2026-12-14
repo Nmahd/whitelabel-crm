@@ -2,17 +2,13 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { DbConnectionConfig, DbEngine } from './types';
+import { getMasterKeyBuffer } from '@/lib/security/master-key';
 
 const CONFIG_DIR = path.join(process.cwd(), '.crm-data');
 const CONFIG_FILE = path.join(CONFIG_DIR, 'db-config.enc');
 
 function getConfigKey(): Buffer {
-  const secret =
-    process.env.APP_ENCRYPTION_KEY?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    process.env.AUTH_JWT_SECRET?.trim() ||
-    'whitelabel-crm-default-local-key';
-  return crypto.createHash('sha256').update(secret).digest();
+  return getMasterKeyBuffer('crypto');
 }
 
 function encryptConfig(cfg: DbConnectionConfig): string {

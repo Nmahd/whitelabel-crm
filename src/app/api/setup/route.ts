@@ -72,6 +72,14 @@ export async function POST(request: Request) {
       );
     }
 
+    const existingBranding = await getPublicBranding();
+    if (existingBranding.setupCompleted) {
+      return NextResponse.json(
+        { error: 'Setup is already completed. Use Administration Settings to update configuration.' },
+        { status: 403 }
+      );
+    }
+
     const v = parsed.data;
     const dbCfg = buildDbConfig(v);
     const adapter = createDbAdapterFromConfig(dbCfg);
@@ -80,15 +88,6 @@ export async function POST(request: Request) {
     if (v.action === 'test') {
       const testRes = await adapter.testConnection();
       return NextResponse.json(testRes, { status: testRes.ok ? 200 : 400 });
-    }
-
-    // Action 2: Full 1-Click Install
-    const existingBranding = await getPublicBranding();
-    if (existingBranding.setupCompleted) {
-      return NextResponse.json(
-        { error: 'Setup is already completed. Use Administration Settings to update configuration.' },
-        { status: 403 }
-      );
     }
 
     if (!v.companyName || !v.adminName || !v.adminEmail || !v.adminPassword) {

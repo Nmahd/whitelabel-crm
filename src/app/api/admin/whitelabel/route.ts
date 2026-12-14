@@ -67,8 +67,15 @@ function detectImageExtension(bytes: Uint8Array, mime: string): string | null {
     return 'webp';
   }
   if (mime === 'image/svg+xml') {
-    const head = Buffer.from(bytes.slice(0, 256)).toString('utf8').toLowerCase();
-    if (head.includes('<svg') && !head.includes('<script')) {
+    const fullSvg = Buffer.from(bytes).toString('utf8').toLowerCase();
+    if (
+      fullSvg.includes('<svg') &&
+      !fullSvg.includes('<script') &&
+      !fullSvg.includes('<foreignobject') &&
+      !fullSvg.includes('javascript:') &&
+      !fullSvg.includes('data:text/html') &&
+      !/\son[a-z]+\s*=/.test(fullSvg)
+    ) {
       return 'svg';
     }
   }

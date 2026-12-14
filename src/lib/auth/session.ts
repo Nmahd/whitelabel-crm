@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
+import { getMasterSecret } from '@/lib/security/master-key';
 
 export const SESSION_COOKIE_NAME = 'crm_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -13,12 +14,7 @@ export interface UniversalSessionUser {
 }
 
 function getSigningSecret(): string {
-  return (
-    process.env.AUTH_JWT_SECRET?.trim() ||
-    process.env.APP_ENCRYPTION_KEY?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    'whitelabel-crm-session-signing-secret'
-  );
+  return getMasterSecret('auth');
 }
 
 export function hashPassword(password: string): string {

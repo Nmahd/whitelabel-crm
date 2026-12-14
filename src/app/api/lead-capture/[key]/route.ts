@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createUniversalAdminClient } from '@/lib/supabase/server';
+import { checkRateLimit, getClientIp } from '@/lib/security/master-key';
 
 const captureSchema = z.object({
   firstName: z.string().trim().max(120).optional().default(''),
@@ -23,6 +24,14 @@ export async function POST(
 ) {
   try {
     const { key } = await params;
+    const ip = getClientIp(request);
+    const rl = checkRateLimit(`lead-capture:${ip}`, 30, 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: `Rate limit exceeded. Retry in ${rl.retryAfterSec}s.` },
+        { status: 429 }
+      );
+    }
     if (!key || key.length < 8) {
       return NextResponse.json({ error: 'Invalid API key' }, { status: 401 });
     }

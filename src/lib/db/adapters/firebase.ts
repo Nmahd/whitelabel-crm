@@ -76,10 +76,26 @@ export class FirebaseAdapter implements DbAdapter {
       const colRef = db.collection(colName);
 
       if (req.action === 'select') {
-        const snap = await colRef.get();
-        let rows = snap.docs
-          .map((d) => d.data() as Record<string, unknown>)
-          .filter((r) => matchesFilters(r, req.filters));
+        // Push simple eq filters and limit to Firestore when no complex ordering/count is needed
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let fsQuery: any = colRef;
+        const eqFilters = (req.filters || []).filter((f) => f.op === 'eq' && f.column);
+        for (const f of eqFilters) {
+          fsQuery = fsQuery.where(f.column!, '==', f.value);
+        }
+        const canPushLimit =
+          !req.count &&
+          (!req.order || req.order.length === 0) &&
+          (req.filters || []).length === eqFilters.length &&
+          req.limit;
+        if (canPushLimit) {
+          fsQuery = fsQuery.limit(req.limit!);
+        }
+
+        const snap = await fsQuery.get();
+        let rows: Array<Record<string, unknown>> = snap.docs
+          .map((d: { data: () => unknown }) => d.data() as Record<string, unknown>)
+          .filter((r: Record<string, unknown>) => matchesFilters(r, req.filters));
 
         const totalCount = rows.length;
         if (req.head) return formatQueryResult<T>([], req, totalCount);

@@ -7,6 +7,7 @@ import {
   signSessionToken,
   verifyPassword,
 } from '@/lib/auth/session';
+import { checkRateLimit, getClientIp } from '@/lib/security/master-key';
 
 const loginSchema = z.object({
   email: z.string().trim().email(),
@@ -23,6 +24,14 @@ export async function POST(request: Request) {
 
     const email = parsed.data.email.toLowerCase();
     const { password } = parsed.data;
+    const ip = getClientIp(request);
+    const rl = checkRateLimit(`login:${ip}:${email}`, 10, 5 * 60 * 1000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: `Too many login attempts. Try again in ${rl.retryAfterSec}s.` },
+        { status: 429 }
+      );
+    }
     const cfg = await loadDbConfig();
 
     if (!cfg) {
