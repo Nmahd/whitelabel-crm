@@ -1,4 +1,5 @@
-import { createAdminClient } from '@/lib/supabase/server';
+import { createUniversalAdminClient } from '@/lib/supabase/server';
+import { loadDbConfig } from '@/lib/db';
 import { decryptJsonSecret } from '@/lib/security/crypto';
 
 export type ThemeMode = 'dark' | 'light';
@@ -51,20 +52,14 @@ export const DEFAULT_BRANDING: PublicBranding = {
   setupCompleted: false,
 };
 
-function hasSupabaseEnv(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
-  );
-}
-
 export async function getPublicBranding(): Promise<PublicBranding> {
-  if (!hasSupabaseEnv()) {
+  const cfg = await loadDbConfig();
+  if (!cfg) {
     return DEFAULT_BRANDING;
   }
 
   try {
-    const admin = createAdminClient();
+    const admin = await createUniversalAdminClient();
     const { data, error } = await admin
       .from('organization_settings')
       .select(
@@ -111,10 +106,11 @@ export async function getServerEmailConfig(): Promise<ServerEmailConfig> {
     cloudflareZoneId: '',
   };
 
-  if (!hasSupabaseEnv()) return fallback;
+  const cfg = await loadDbConfig();
+  if (!cfg) return fallback;
 
   try {
-    const admin = createAdminClient();
+    const admin = await createUniversalAdminClient();
     const { data, error } = await admin
       .from('organization_settings')
       .select(

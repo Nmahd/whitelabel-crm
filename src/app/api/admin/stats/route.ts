@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { createClient, createUniversalAdminClient } from '@/lib/supabase/server';
 import { isSuperAdminUser } from '@/lib/auth/super-admin';
 import type { MemberSalesStats } from '@/types/crm';
 
@@ -10,7 +10,7 @@ export async function GET() {
       data: { user },
     } = await supabase.auth.getUser();
 
-    const admin = createAdminClient();
+    const admin = await createUniversalAdminClient();
     const { data: callerProfile } = await admin
       .from('profiles')
       .select('role')

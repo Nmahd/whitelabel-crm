@@ -1,7 +1,7 @@
 import dns from 'node:dns/promises';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { createClient, createUniversalAdminClient } from '@/lib/supabase/server';
 import { isSuperAdminUser } from '@/lib/auth/super-admin';
 import { getServerEmailConfig } from '@/lib/whitelabel/config';
 
@@ -154,7 +154,7 @@ async function requireSuperAdmin() {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const admin = createAdminClient();
+  const admin = await createUniversalAdminClient();
   const { data: profile } = await admin
     .from('profiles')
     .select('role')

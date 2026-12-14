@@ -1,34 +1,61 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
-import { Client as PgClient } from 'pg';
 import { z } from 'zod';
 import { getPublicBranding } from '@/lib/whitelabel/config';
+import {
+  createDbAdapterFromConfig,
+  loadDbConfig,
+  saveDbConfig,
+  type DbConnectionConfig,
+  type DbEngine,
+} from '@/lib/db';
+import { hashPassword } from '@/lib/auth/session';
 
-const setupSchema = z.object({
-  supabaseUrl: z.string().trim().url(),
-  anonKey: z.string().trim().min(20),
-  serviceRoleKey: z.string().trim().min(20),
-  postgresUri: z.string().trim().min(15),
-  companyName: z.string().trim().min(1).max(120),
-  appDomain: z.string().trim().max(255).optional().default(''),
-  adminName: z.string().trim().min(1).max(120),
-  adminEmail: z.string().trim().email(),
-  adminPassword: z.string().min(8, 'Password must be at least 8 characters'),
+const dbFieldsSchema = z.object({
+  engine: z.enum(['supabase', 'postgres', 'mariadb', 'mongodb', 'firebase']),
+  supabaseUrl: z.string().trim().optional(),
+  anonKey: z.string().trim().optional(),
+  serviceRoleKey: z.string().trim().optional(),
+  postgresUri: z.string().trim().optional(),
+  mariadbUri: z.string().trim().optional(),
+  mongoUri: z.string().trim().optional(),
+  mongoDbName: z.string().trim().optional(),
+  firebaseServiceAccountJson: z.string().trim().optional(),
 });
 
-export async function GET() {
-  const envConfigured = Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() &&
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
-  );
+const setupSchema = dbFieldsSchema.extend({
+  action: z.enum(['test', 'install']).default('install'),
+  companyName: z.string().trim().max(120).optional(),
+  appDomain: z.string().trim().max(255).optional().default(''),
+  adminName: z.string().trim().max(120).optional(),
+  adminEmail: z.string().trim().email().optional(),
+  adminPassword: z.string().min(8).optional(),
+});
 
+function buildDbConfig(data: z.infer<typeof dbFieldsSchema>): DbConnectionConfig {
+  return {
+    engine: data.engine as DbEngine,
+    supabaseUrl: data.supabaseUrl,
+    supabaseAnonKey: data.anonKey,
+    supabaseServiceRoleKey: data.serviceRoleKey,
+    postgresUri: data.postgresUri,
+    mariadbUri: data.mariadbUri,
+    mongoUri: data.mongoUri,
+    mongoDbName: data.mongoDbName || 'whitelabel_crm',
+    firebaseServiceAccountJson: data.firebaseServiceAccountJson,
+  };
+}
+
+export async function GET() {
+  const existingCfg = await loadDbConfig();
   const branding = await getPublicBranding();
 
   return NextResponse.json({
-    envConfigured,
+    envConfigured: Boolean(existingCfg),
+    activeEngine: existingCfg?.engine || null,
     setupCompleted: branding.setupCompleted,
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL || '',
   });
@@ -36,14 +63,6 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const existingBranding = await getPublicBranding();
-    if (existingBranding.setupCompleted) {
-      return NextResponse.json(
-        { error: 'Setup is already completed. Use Administration Settings to update configuration.' },
-        { status: 403 }
-      );
-    }
-
     const body = await request.json();
     const parsed = setupSchema.safeParse(body);
     if (!parsed.success) {
@@ -53,129 +72,165 @@ export async function POST(request: Request) {
       );
     }
 
-    const {
-      supabaseUrl,
-      anonKey,
-      serviceRoleKey,
-      postgresUri,
-      companyName,
-      appDomain,
-      adminName,
-      adminEmail,
-      adminPassword,
-    } = parsed.data;
+    const v = parsed.data;
+    const dbCfg = buildDbConfig(v);
+    const adapter = createDbAdapterFromConfig(dbCfg);
 
-    // 1. Run all SQL migrations against the provided Supabase Postgres URI
-    const migrationsDir = path.join(process.cwd(), 'supabase', 'migrations');
-    const files = (await fs.readdir(migrationsDir))
-      .filter((f) => f.endsWith('.sql'))
-      .sort((a, b) => a.localeCompare(b));
+    // Action 1: Test Database Connection
+    if (v.action === 'test') {
+      const testRes = await adapter.testConnection();
+      return NextResponse.json(testRes, { status: testRes.ok ? 200 : 400 });
+    }
 
-    const pg = new PgClient({
-      connectionString: postgresUri,
-      ssl: { rejectUnauthorized: false },
-    });
-
-    const executedMigrations: string[] = [];
-    try {
-      await pg.connect();
-      for (const file of files) {
-        const sql = await fs.readFile(path.join(migrationsDir, file), 'utf8');
-        await pg.query(sql);
-        executedMigrations.push(file);
-      }
-    } catch (dbErr) {
+    // Action 2: Full 1-Click Install
+    const existingBranding = await getPublicBranding();
+    if (existingBranding.setupCompleted) {
       return NextResponse.json(
-        {
-          error: `Database migration failed (${executedMigrations.length}/${files.length}): ${
-            dbErr instanceof Error ? dbErr.message : 'Postgres connection error'
-          }`,
-        },
+        { error: 'Setup is already completed. Use Administration Settings to update configuration.' },
+        { status: 403 }
+      );
+    }
+
+    if (!v.companyName || !v.adminName || !v.adminEmail || !v.adminPassword) {
+      return NextResponse.json(
+        { error: 'Company Name, Super Admin Name, Email, and Password (8+ chars) are required.' },
         { status: 400 }
       );
-    } finally {
-      await pg.end().catch(() => undefined);
     }
 
-    // 2. Create or promote first Super Admin user via Supabase Admin API
-    const adminClient = createSupabaseAdmin(supabaseUrl, serviceRoleKey, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+    // 1. Initialize schema/collections
+    const schemaRes = await adapter.initSchema();
 
-    let adminUserId: string | null = null;
-    const { data: created, error: createErr } = await adminClient.auth.admin.createUser({
-      email: adminEmail,
-      password: adminPassword,
-      email_confirm: true,
-      user_metadata: { full_name: adminName, role: 'super_admin' },
-    });
+    // 2. Save encrypted DB connection config
+    const savedConfigFile = await saveDbConfig(dbCfg);
 
-    if (created?.user) {
-      adminUserId = created.user.id;
-    } else {
-      const { data: listed } = await adminClient.auth.admin.listUsers({ perPage: 200 });
-      const existingUser = listed?.users?.find(
-        (u) => (u.email || '').toLowerCase() === adminEmail.toLowerCase()
-      );
-      if (!existingUser) {
-        return NextResponse.json(
-          { error: createErr?.message || 'Failed to create Super Admin user.' },
-          { status: 400 }
+    // 3. Provision first Super Admin user
+    const adminEmail = v.adminEmail.toLowerCase();
+    if (dbCfg.engine === 'supabase') {
+      const adminClient = createSupabaseAdmin(dbCfg.supabaseUrl!, dbCfg.supabaseServiceRoleKey!, {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+
+      let adminUserId: string | null = null;
+      const { data: created, error: createErr } = await adminClient.auth.admin.createUser({
+        email: adminEmail,
+        password: v.adminPassword,
+        email_confirm: true,
+        user_metadata: { full_name: v.adminName, role: 'super_admin' },
+      });
+
+      if (created?.user) {
+        adminUserId = created.user.id;
+      } else {
+        const { data: listed } = await adminClient.auth.admin.listUsers({ perPage: 200 });
+        const existingUser = listed?.users?.find(
+          (u) => (u.email || '').toLowerCase() === adminEmail
         );
+        if (!existingUser) {
+          return NextResponse.json(
+            { error: createErr?.message || 'Failed to create Super Admin user.' },
+            { status: 400 }
+          );
+        }
+        adminUserId = existingUser.id;
       }
-      adminUserId = existingUser.id;
+
+      await adminClient.from('profiles').upsert({
+        id: adminUserId,
+        email: adminEmail,
+        full_name: v.adminName,
+        role: 'super_admin',
+      });
+    } else {
+      const newAdminId = crypto.randomUUID();
+      await adapter.execute({
+        table: 'crm_users',
+        action: 'upsert',
+        onConflict: 'email',
+        data: {
+          id: newAdminId,
+          email: adminEmail,
+          password_hash: hashPassword(v.adminPassword),
+          full_name: v.adminName,
+          role: 'super_admin',
+        },
+      });
+      await adapter.execute({
+        table: 'profiles',
+        action: 'upsert',
+        onConflict: 'email',
+        data: {
+          id: newAdminId,
+          email: adminEmail,
+          full_name: v.adminName,
+          role: 'super_admin',
+        },
+      });
     }
 
-    await adminClient.from('profiles').upsert({
-      id: adminUserId,
-      email: adminEmail.toLowerCase(),
-      full_name: adminName,
-      role: 'super_admin',
-    });
-
-    // 3. Persist initial organization_settings
-    const cleanDomain = appDomain
+    // 4. Persist initial organization_settings
+    const cleanDomain = (v.appDomain || '')
       .trim()
       .toLowerCase()
       .replace(/^https?:\/\//, '')
       .replace(/\/.*$/, '');
 
-    await adminClient.from('organization_settings').upsert({
-      id: 1,
-      company_name: companyName,
-      app_domain: cleanDomain || null,
-      theme_mode: 'dark',
-      primary_color: '#3b82f6',
-      accent_color: '#6366f1',
-      setup_completed: true,
-      super_admin_email: adminEmail.toLowerCase(),
-      updated_at: new Date().toISOString(),
+    await adapter.execute({
+      table: 'organization_settings',
+      action: 'upsert',
+      onConflict: 'id',
+      data: {
+        id: 1,
+        company_name: v.companyName,
+        app_domain: cleanDomain || null,
+        theme_mode: 'dark',
+        primary_color: '#3b82f6',
+        accent_color: '#6366f1',
+        setup_completed: true,
+        super_admin_email: adminEmail,
+        updated_at: new Date().toISOString(),
+      },
     });
 
-    // 4. Best-effort write .env.local for local / self-hosted Node deployments
-    let wroteEnvLocal = false;
-    const envContent = [
-      `NEXT_PUBLIC_SUPABASE_URL=${supabaseUrl}`,
-      `NEXT_PUBLIC_SUPABASE_ANON_KEY=${anonKey}`,
-      `SUPABASE_SERVICE_ROLE_KEY=${serviceRoleKey}`,
-    ].join('\n');
+    // 5. Build env snippet for stateless/ephemeral container hosts
+    const envLines: string[] = [`CRM_DB_ENGINE=${dbCfg.engine}`];
+    if (dbCfg.engine === 'supabase') {
+      envLines.push(
+        `NEXT_PUBLIC_SUPABASE_URL=${dbCfg.supabaseUrl}`,
+        `NEXT_PUBLIC_SUPABASE_ANON_KEY=${dbCfg.supabaseAnonKey}`,
+        `SUPABASE_SERVICE_ROLE_KEY=${dbCfg.supabaseServiceRoleKey}`
+      );
+    } else if (dbCfg.engine === 'postgres') {
+      envLines.push(`DATABASE_URL=${dbCfg.postgresUri}`);
+    } else if (dbCfg.engine === 'mariadb') {
+      envLines.push(`MARIADB_URL=${dbCfg.mariadbUri}`);
+    } else if (dbCfg.engine === 'mongodb') {
+      envLines.push(`MONGODB_URI=${dbCfg.mongoUri}`, `MONGODB_DB=${dbCfg.mongoDbName}`);
+    } else if (dbCfg.engine === 'firebase') {
+      envLines.push(`FIREBASE_SERVICE_ACCOUNT_JSON=${dbCfg.firebaseServiceAccountJson}`);
+    }
 
-    try {
-      const envLocalPath = path.join(process.cwd(), '.env.local');
-      await fs.access(envLocalPath).catch(async () => {
-        await fs.writeFile(envLocalPath, `${envContent}\n`, 'utf8');
-        wroteEnvLocal = true;
-      });
-    } catch {
-      // Read-only serverless filesystem (e.g., Vercel) - ignore safely
+    let wroteEnvLocal = false;
+    if (dbCfg.engine === 'supabase') {
+      try {
+        const envLocalPath = path.join(process.cwd(), '.env.local');
+        await fs.access(envLocalPath).catch(async () => {
+          await fs.writeFile(envLocalPath, `${envLines.join('\n')}\n`, 'utf8');
+          wroteEnvLocal = true;
+        });
+      } catch {
+        // Ignore on read-only hosts
+      }
     }
 
     return NextResponse.json({
       success: true,
-      migrationsCount: executedMigrations.length,
-      adminEmail: adminEmail.toLowerCase(),
+      engine: dbCfg.engine,
+      migrationsCount: schemaRes.tablesInitialized,
+      adminEmail,
+      savedConfigFile,
       wroteEnvLocal,
-      envSnippet: envContent,
+      envSnippet: envLines.join('\n'),
     });
   } catch (err) {
     return NextResponse.json(

@@ -1,18 +1,33 @@
 import { createServerClient } from '@supabase/ssr';
-import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import { createClient as createSupabaseClient, type SupabaseClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
+import { getDbAdapter, loadDbConfig } from '@/lib/db';
+import { createUniversalServerClient } from '@/lib/db/fluent-client';
+import { getServerUniversalSession } from '@/lib/auth/session';
 
 /**
- * Server-side Supabase client bound to Next.js cookies for SSR and Route Handlers.
+ * Server-side DB/Auth client for SSR and Route Handlers.
+ * Automatically dispatches to Supabase OR PostgreSQL / MariaDB / MongoDB / Firebase.
  */
-export async function createClient() {
+export async function createClient(): Promise<SupabaseClient> {
+  const cfg = await loadDbConfig();
+
+  if (cfg && cfg.engine !== 'supabase') {
+    const adapter = await getDbAdapter();
+    if (!adapter) {
+      throw new Error(`Database adapter unavailable for engine: ${cfg.engine}`);
+    }
+    const session = await getServerUniversalSession();
+    return createUniversalServerClient(adapter, session) as unknown as SupabaseClient;
+  }
+
   const cookieStore = await cookies();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = cfg?.supabaseUrl || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = cfg?.supabaseAnonKey || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !anonKey) {
     throw new Error(
-      'Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY environment variables.'
+      'Database is not configured. Open /setup to connect Supabase, PostgreSQL, MariaDB, MongoDB, or Firebase.'
     );
   }
 
@@ -35,9 +50,9 @@ export async function createClient() {
 }
 
 /**
- * Server-only privileged client for Web-to-Lead capture endpoints.
+ * Server-only privileged client for /setup, Web-to-Lead, Portal, and Super Admin APIs.
  */
-export function createAdminClient() {
+export function createAdminClient(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -47,6 +62,27 @@ export function createAdminClient() {
     );
   }
 
+  return createSupabaseClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+/**
+ * Async Multi-DB Admin Client that works across ALL 5 database engines.
+ */
+export async function createUniversalAdminClient(): Promise<SupabaseClient> {
+  const cfg = await loadDbConfig();
+  if (cfg && cfg.engine !== 'supabase') {
+    const adapter = await getDbAdapter();
+    if (!adapter) throw new Error('Database adapter unavailable');
+    return createUniversalServerClient(adapter) as unknown as SupabaseClient;
+  }
+
+  const url = cfg?.supabaseUrl || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = cfg?.supabaseServiceRoleKey || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) {
+    throw new Error('Missing Supabase URL or Service Role Key');
+  }
   return createSupabaseClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
