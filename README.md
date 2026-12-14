@@ -15,7 +15,7 @@
 
 ## Why Choose This Over EspoCRM?
 
-Traditional self-hosted CRMs (like EspoCRM PHP) require heavy Apache/Nginx + MySQL server maintenance, manual cron setup, and rigid theming. **White-Label CRM** gives you the exact same dense, productivity-first EspoCRM workspace — rebuilt on **Next.js App Router + Supabase + Tailwind CSS** — ready to deploy to **Vercel** in minutes with **zero hardcoded branding**.
+Traditional self-hosted CRMs (like EspoCRM PHP) require heavy Apache/Nginx + MySQL server maintenance, manual cron setup, and rigid theming. **White-Label CRM** gives you the exact same dense, productivity-first EspoCRM workspace — rebuilt on **Next.js App Router + Tailwind CSS** — ready to deploy **anywhere** (Docker, VPS, Coolify, Railway, Render, Vercel, Netlify, or bare-metal Node.js) in minutes with **zero hardcoded branding**.
 
 ---
 
@@ -27,9 +27,9 @@ Traditional self-hosted CRMs (like EspoCRM PHP) require heavy Apache/Nginx + MyS
 - **White-Label Branding & Logo-Adaptive Dark Theme:**
   - Upload any company logo in **Administration Settings** (`/settings`).
   - Automatically extracts dominant brand colors from your logo and applies them across **Dark Mode** (default) or **Light Mode**, Login, Client Portal, and Email Signatures.
-- **Dual-Mode 1-Click Domain & Email DNS Setup:**
-  - **Standard Mode (Brevo API):** Enter your domain (`yourcompany.com`) and Brevo API Key to generate **SPF, DKIM, DMARC, and Inbound MX** records with a 1-click **Verify DNS** check.
-  - **Pro Mode (Cloudflare 1-Click Sync):** Add an optional Cloudflare API Token to push all DNS records automatically in one click.
+- **Provider-Agnostic Domain & Email DNS Analyzer:**
+  - Enter any website or domain (`yourcompany.com`) and click **Analyze Domain** to inspect live **MX, SPF, DMARC, and Nameservers** and detect your mail provider (Google Workspace, Microsoft 365, Zoho, Amazon SES, Brevo, or Custom SMTP).
+  - Add/edit **any custom MX, SPF, DKIM, or DMARC** records, run **Live DNS Verification**, or optionally push all records in 1 click via **Cloudflare API**.
   - All API keys & SMTP secrets are encrypted at rest with **AES-256-GCM** in `organization_settings`.
 - **Complete EspoCRM Module Suite:**
   - **Sales:** Leads, Accounts / Companies, Contacts, Opportunities (Pipeline Funnel), Quotes, Invoices (A4 PDF Print), Products Catalog, Reports & Analytics.
@@ -63,11 +63,11 @@ Open `http://localhost:3000` — you will be automatically redirected to **`/set
 3. Enter your **Company Name**, optional **CRM Domain**, and **Super Admin** credentials.
 4. Click **Run 1-Click Setup** — all tables, RLS policies, Realtime, and your Super Admin account are provisioned automatically.
 
-### 4. Deploy to Vercel
+### 4. Deploy Anywhere (Docker, VPS, Coolify, Railway, Render, Vercel)
 
-1. Push/Import this repository into Vercel.
-2. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` in Vercel Environment Variables (or run `/setup` first and copy the generated `.env` block).
-3. Sign in as Super Admin and go to **Administration (`/settings`)** to upload your logo, customize your theme, and configure your email domain DNS.
+1. Build and run on any Node.js 20+ server (`npm run build && npm start`) or import into your preferred PaaS.
+2. Set your environment variables (or run `/setup` first and copy the generated `.env` block).
+3. Sign in as Super Admin and go to **Administration (`/settings`)** to upload your logo, customize your dark/light theme, and analyze/verify your email domain DNS.
 
 ---
 

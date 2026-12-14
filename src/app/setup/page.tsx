@@ -157,7 +157,7 @@ export default function SetupWizardPage() {
               <div className="rounded-lg border border-slate-800 bg-slate-950 p-4 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-slate-300">
-                    Ensure these Environment Variables are set in Vercel / Hosting:
+                    Ensure these Environment Variables are set in your hosting environment:
                   </span>
                   <button
                     type="button"

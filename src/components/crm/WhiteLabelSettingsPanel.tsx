@@ -16,6 +16,9 @@ import {
   Copy,
   Check,
   Save,
+  Search,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import { useBranding } from '@/components/crm/BrandingThemeProvider';
 import { extractColorsFromLogoFile } from '@/lib/whitelabel/color-extract';
@@ -65,6 +68,19 @@ export default function WhiteLabelSettingsPanel() {
 
   const [dnsRecords, setDnsRecords] = useState<DnsRecordItem[]>([]);
   const [dnsVerified, setDnsVerified] = useState(false);
+  const [analysis, setAnalysis] = useState<{
+    domain: string;
+    dnsProvider: string;
+    mailProvider: string;
+    hasSpf: boolean;
+    hasDmarc: boolean;
+    hasMx: boolean;
+  } | null>(null);
+  const [newRecType, setNewRecType] = useState<'MX' | 'TXT' | 'CNAME'>('TXT');
+  const [newRecPurpose, setNewRecPurpose] = useState('DKIM');
+  const [newRecHost, setNewRecHost] = useState('');
+  const [newRecValue, setNewRecValue] = useState('');
+  const [newRecPriority, setNewRecPriority] = useState(10);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const loadSettings = useCallback(async (showSpinner = false) => {
@@ -229,7 +245,10 @@ export default function WhiteLabelSettingsPanel() {
     }
   }
 
-  async function handleDnsAction(action: 'register' | 'verify' | 'cloudflare-sync') {
+  async function handleDnsAction(
+    action: 'analyze' | 'register' | 'verify' | 'cloudflare-sync' | 'save-records',
+    overrideRecords?: DnsRecordItem[]
+  ) {
     setDnsLoading(action);
     setMsg(null);
     try {
@@ -240,6 +259,7 @@ export default function WhiteLabelSettingsPanel() {
           action,
           domain: emailDomain,
           replyDomain: emailReplyDomain || (emailDomain ? `reply.${emailDomain}` : ''),
+          ...(overrideRecords ? { records: overrideRecords } : {}),
         }),
       });
       const data = await res.json();
@@ -247,20 +267,48 @@ export default function WhiteLabelSettingsPanel() {
 
       setDnsRecords(data.dnsRecords || []);
       setDnsVerified(Boolean(data.dnsVerified));
+      if (data.analysis) setAnalysis(data.analysis);
       setMsg({
         type: 'ok',
         text:
-          action === 'cloudflare-sync'
-            ? `Synced ${data.cloudflareSynced || 0} DNS records to Cloudflare & checked verification.`
-            : data.dnsVerified
-              ? 'Domain DNS verified and authenticated!'
-              : 'DNS records fetched from Brevo. Add them to your DNS provider and click Verify.',
+          action === 'analyze'
+            ? `Analyzed ${data.analysis?.domain}: DNS Host = ${data.analysis?.dnsProvider}, Mail = ${data.analysis?.mailProvider}.`
+            : action === 'cloudflare-sync'
+              ? `Synced ${data.cloudflareSynced || 0} DNS records to Cloudflare & verified live.`
+              : action === 'save-records'
+                ? 'Custom DNS records saved.'
+                : data.dnsVerified
+                  ? 'All DNS records verified live!'
+                  : 'Live DNS check completed — add pending records to your DNS provider and re-verify.',
       });
     } catch (err) {
       setMsg({ type: 'err', text: err instanceof Error ? err.message : 'DNS error' });
     } finally {
       setDnsLoading(null);
     }
+  }
+
+  function handleAddCustomRecord() {
+    if (!newRecHost.trim() || !newRecValue.trim()) return;
+    const next: DnsRecordItem[] = [
+      ...dnsRecords,
+      {
+        type: newRecType,
+        purpose: newRecPurpose.trim().toUpperCase() || newRecType,
+        host: newRecHost.trim(),
+        value: newRecValue.trim(),
+        ...(newRecType === 'MX' ? { priority: Number(newRecPriority) || 10 } : {}),
+        verified: false,
+      },
+    ];
+    setNewRecHost('');
+    setNewRecValue('');
+    handleDnsAction('save-records', next);
+  }
+
+  function handleRemoveRecord(index: number) {
+    const next = dnsRecords.filter((_, idx) => idx !== index);
+    handleDnsAction('save-records', next);
   }
 
   function copyValue(key: string, val: string) {
@@ -575,14 +623,14 @@ export default function WhiteLabelSettingsPanel() {
         </div>
       </form>
 
-      {/* Dual-Mode Domain Email DNS Setup */}
+      {/* Provider-Agnostic Website/Domain Analyzer & Custom Email DNS Setup */}
       <div className="espo-panel p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--espo-border)] pb-3">
           <div className="flex items-center gap-2">
             <Mail className="h-5 w-5 text-[var(--espo-primary)]" />
             <div>
               <h3 className="text-sm font-semibold flex items-center gap-2">
-                1-Click Domain Email DNS Setup
+                Universal Domain Analyzer &amp; Email DNS Setup
                 {dnsVerified && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-400">
                     <CheckCircle2 className="h-3 w-3" /> Verified
@@ -590,7 +638,7 @@ export default function WhiteLabelSettingsPanel() {
                 )}
               </h3>
               <p className="text-xs text-slate-500">
-                Standard: Fetch SPF/DKIM/DMARC/MX from Brevo &amp; Verify. Pro: Auto-sync via Cloudflare API.
+                Analyze any website/domain, configure custom MX / SPF / DKIM / DMARC for any provider, and verify live.
               </p>
             </div>
           </div>
@@ -599,12 +647,28 @@ export default function WhiteLabelSettingsPanel() {
             <button
               type="button"
               disabled={dnsLoading !== null}
-              onClick={() => handleDnsAction('register')}
+              onClick={() => handleDnsAction('analyze')}
               className="inline-flex items-center gap-1.5 rounded-md border border-[var(--espo-border)] px-3 py-1.5 text-xs font-medium hover:bg-slate-800/40 disabled:opacity-50"
             >
-              {dnsLoading === 'register' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              1. Generate Brevo DNS
+              {dnsLoading === 'analyze' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Search className="h-3.5 w-3.5" />
+              )}
+              1. Analyze Domain
             </button>
+
+            {hasBrevoApiKey && (
+              <button
+                type="button"
+                disabled={dnsLoading !== null}
+                onClick={() => handleDnsAction('register')}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--espo-border)] px-3 py-1.5 text-xs font-medium hover:bg-slate-800/40 disabled:opacity-50"
+              >
+                {dnsLoading === 'register' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                Brevo Auto-DNS
+              </button>
+            )}
 
             <button
               type="button"
@@ -622,7 +686,7 @@ export default function WhiteLabelSettingsPanel() {
               ) : (
                 <Zap className="h-3.5 w-3.5" />
               )}
-              1-Click Cloudflare Sync
+              Cloudflare 1-Click Sync
             </button>
 
             <button
@@ -637,15 +701,104 @@ export default function WhiteLabelSettingsPanel() {
               ) : (
                 <RefreshCw className="h-3.5 w-3.5" />
               )}
-              Verify DNS
+              Verify Live DNS
             </button>
           </div>
         </div>
 
+        {analysis && (
+          <div className="grid sm:grid-cols-4 gap-2 rounded-lg border border-[var(--espo-border)] bg-slate-900/30 p-3 text-xs">
+            <div>
+              <span className="text-slate-500 block">DNS Host</span>
+              <span className="font-semibold">{analysis.dnsProvider}</span>
+            </div>
+            <div>
+              <span className="text-slate-500 block">Detected Mail Provider</span>
+              <span className="font-semibold">{analysis.mailProvider}</span>
+            </div>
+            <div>
+              <span className="text-slate-500 block">SPF / MX</span>
+              <span className={analysis.hasSpf && analysis.hasMx ? 'text-emerald-400 font-semibold' : 'text-amber-400'}>
+                {analysis.hasMx ? 'MX OK' : 'No MX'} · {analysis.hasSpf ? 'SPF OK' : 'No SPF'}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-500 block">DMARC</span>
+              <span className={analysis.hasDmarc ? 'text-emerald-400 font-semibold' : 'text-amber-400'}>
+                {analysis.hasDmarc ? 'Configured' : 'Missing'}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Add Custom MX / SPF / DKIM / DMARC Record */}
+        <div className="grid sm:grid-cols-6 gap-2 items-end rounded-lg border border-[var(--espo-border)] p-3">
+          <div>
+            <label className="block text-[11px] font-medium mb-1">Type</label>
+            <select
+              value={newRecType}
+              onChange={(e) => setNewRecType(e.target.value as 'MX' | 'TXT' | 'CNAME')}
+              className="w-full rounded-md border px-2 py-1.5 text-xs"
+            >
+              <option value="TXT">TXT</option>
+              <option value="MX">MX</option>
+              <option value="CNAME">CNAME</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[11px] font-medium mb-1">Purpose</label>
+            <input
+              type="text"
+              value={newRecPurpose}
+              onChange={(e) => setNewRecPurpose(e.target.value)}
+              placeholder="DKIM / SPF / DMARC"
+              className="w-full rounded-md border px-2 py-1.5 text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-medium mb-1">Host</label>
+            <input
+              type="text"
+              value={newRecHost}
+              onChange={(e) => setNewRecHost(e.target.value)}
+              placeholder="@ or selector._domainkey"
+              className="w-full rounded-md border px-2 py-1.5 text-xs"
+            />
+          </div>
+          <div className={newRecType === 'MX' ? 'sm:col-span-1' : 'sm:col-span-2'}>
+            <label className="block text-[11px] font-medium mb-1">Value / Target</label>
+            <input
+              type="text"
+              value={newRecValue}
+              onChange={(e) => setNewRecValue(e.target.value)}
+              placeholder="v=spf1 ... or mx.provider.com"
+              className="w-full rounded-md border px-2 py-1.5 text-xs"
+            />
+          </div>
+          {newRecType === 'MX' && (
+            <div>
+              <label className="block text-[11px] font-medium mb-1">Priority</label>
+              <input
+                type="number"
+                value={newRecPriority}
+                onChange={(e) => setNewRecPriority(Number(e.target.value))}
+                className="w-full rounded-md border px-2 py-1.5 text-xs"
+              />
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={handleAddCustomRecord}
+            disabled={dnsLoading !== null || !newRecHost.trim() || !newRecValue.trim()}
+            className="inline-flex items-center justify-center gap-1 rounded-md border border-[var(--espo-border)] px-3 py-1.5 text-xs font-medium hover:bg-slate-800/40 disabled:opacity-40"
+          >
+            <Plus className="h-3.5 w-3.5" /> Add Record
+          </button>
+        </div>
+
         {dnsRecords.length === 0 ? (
           <p className="text-xs text-slate-500">
-            Save your Email Domain &amp; Brevo API Key above, then click{' '}
-            <strong>1. Generate Brevo DNS</strong>.
+            Enter your domain above and click <strong>1. Analyze Domain</strong> (or add custom MX/SPF/DKIM/DMARC records).
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -657,13 +810,17 @@ export default function WhiteLabelSettingsPanel() {
                   <th className="py-2 px-3">Host</th>
                   <th className="py-2 px-3">Value</th>
                   <th className="py-2 px-3">Status</th>
+                  <th className="py-2 px-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
                 {dnsRecords.map((rec, idx) => (
                   <tr key={`${rec.purpose}-${idx}`}>
                     <td className="py-2 px-3 font-medium text-xs">{rec.purpose}</td>
-                    <td className="py-2 px-3 font-mono text-xs">{rec.type}</td>
+                    <td className="py-2 px-3 font-mono text-xs">
+                      {rec.type}
+                      {rec.type === 'MX' && rec.priority !== undefined ? ` (${rec.priority})` : ''}
+                    </td>
                     <td className="py-2 px-3 font-mono text-xs max-w-[180px] truncate">{rec.host}</td>
                     <td className="py-2 px-3 font-mono text-xs max-w-[280px]">
                       <div className="flex items-center gap-1.5">
@@ -688,6 +845,16 @@ export default function WhiteLabelSettingsPanel() {
                       ) : (
                         <span className="text-amber-400">Pending</span>
                       )}
+                    </td>
+                    <td className="py-2 px-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveRecord(idx)}
+                        className="text-slate-400 hover:text-rose-400"
+                        title="Remove record"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </td>
                   </tr>
                 ))}
