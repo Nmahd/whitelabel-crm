@@ -43,7 +43,13 @@ export async function proxy(request: NextRequest) {
   // 2. Check active DB configuration
   const dbCfg = await loadDbConfig();
   if (!dbCfg) {
-    if (isPublic) return NextResponse.next();
+    if (
+      pathname.startsWith('/setup') ||
+      pathname.startsWith('/api/setup') ||
+      pathname.startsWith('/api/branding')
+    ) {
+      return NextResponse.next();
+    }
     return NextResponse.redirect(new URL('/setup', request.url));
   }
 

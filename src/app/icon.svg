@@ -1,26 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="gwBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#1e293b"/>
+    <linearGradient id="crmBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
     </linearGradient>
-    <linearGradient id="gwGold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fcd34d"/>
-      <stop offset="100%" stop-color="#eab308"/>
+    <linearGradient id="crmAccent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#6366f1"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="14" fill="url(#gwBg)"/>
-  <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#eab308" stroke-opacity="0.35" stroke-width="1.5"/>
-  <rect x="12" y="50" width="40" height="3" rx="1.5" fill="url(#gwGold)"/>
-  <text
-    x="32"
-    y="40"
-    text-anchor="middle"
-    fill="url(#gwGold)"
-    font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-    font-size="27"
-    font-weight="800"
-    letter-spacing="-1.2"
-  >GW</text>
+  <rect width="64" height="64" rx="14" fill="url(#crmBg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#60a5fa" stroke-opacity="0.35" stroke-width="1.5"/>
+  <circle cx="24" cy="26" r="7" fill="url(#crmAccent)"/>
+  <circle cx="42" cy="24" r="5" fill="#93c5fd" opacity="0.85"/>
+  <path d="M14 48c0-6.5 4.5-11 10-11s10 4.5 10 11" fill="url(#crmAccent)"/>
+  <path d="M35 48c0-5 3.2-8.5 7.5-8.5S50 43 50 48" fill="#93c5fd" opacity="0.85"/>
 </svg>
