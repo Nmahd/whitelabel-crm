@@ -1,16 +1,21 @@
-# ARCHITECTURE_STATE.md — Grawick CRM
+# ARCHITECTURE_STATE.md — White-Label CRM
 
-> **Source of Truth (L0 Active State)** · Last synced with `origin/main` @ `19256ee` (2026-12-13)  
-> **Older history:** Archived in [`docs/CHANGELOG_ARCHIVE.md`](docs/CHANGELOG_ARCHIVE.md) (do not load unless explicitly requested).
+> **Source of Truth (L0 Active State)** · Synced with `origin/main` (2026-12-14)
 
 ---
 
 ## 1. Active Tech Stack
-- **Framework:** Next.js `16.5.1` (App Router, Turbopack, `src/proxy.ts` middleware pattern)
+- **Framework:** Next.js `16.5.1` (App Router, Turbopack, `src/proxy.ts` middleware)
 - **UI & Styling:** React `19.3.1`, TypeScript `^5`, Tailwind CSS `4.3.5` (`@tailwindcss/turbopack`), `lucide-react` `^1.91.0`
-- **Database, Auth & Realtime:** Supabase (`@supabase/supabase-js` `^2.120.0`, `@supabase/ssr` `^0.12.7`) with 13 SQL migrations (`supabase/migrations/001`–`013`)
+- **Multi-Database Engine (`src/lib/db/`):**
+  - **PostgreSQL** (`pg`) — Neon, AWS RDS, Railway, DigitalOcean, Local
+  - **MariaDB / MySQL** (`mysql2`)
+  - **MongoDB** (`mongodb`)
+  - **Firebase Firestore** (`firebase-admin`)
+  - **Supabase** (`@supabase/supabase-js` + `@supabase/ssr` + 19 SQL migrations `001`–`019`)
+- **Auth & Security:** Dual-mode — Universal PBKDF2-SHA512 + HMAC-SHA256 HTTP-Only Cookie Sessions (`src/lib/auth/session.ts`) OR Native Supabase Auth; AES-256-GCM encrypted secrets at rest (`src/lib/security/crypto.ts`)
 - **Validation:** Zod `^4.6.7`
-- **Email Transport & Inbound:** Brevo v3 REST API + Nodemailer `^10.6.6` (SMTP fallback/relay) + dynamic member outbound (`EMAIL_DOMAIN`) & selective inbound webhook (`/api/email/inbound`)
+- **Email & DNS:** Provider-agnostic SMTP (`nodemailer`) + optional Brevo v3 REST API + Live Node `node:dns/promises` Domain Analyzer & Verifier + optional Cloudflare 1-Click DNS Sync
 - **Linting:** ESLint `^9.39.5` + `eslint-config-next` `16.5.1`
 
 ---
@@ -18,80 +23,52 @@
 ## 2. Core Architecture & Directory Map
 ```text
 src/
-├── proxy.ts                        # Next.js 16 request proxy (auth gate + public exemptions for /api/email/inbound, /portal/c/*, /api/portal/*)
-├── types/crm.ts                    # Shared TypeScript domain interfaces
+├── proxy.ts                              # Auth gate (Universal session cookie + Supabase SSR + /setup redirect)
+├── types/crm.ts                          # Shared TypeScript domain interfaces
 ├── lib/
-│   ├── auth/super-admin.ts         # Exclusive Super Admin guard (nmahd123@gmail.com) & role helpers
-│   ├── email/signature.ts          # GW branded HTML email signature builder
-│   ├── supabase/
-│   │   ├── client.ts               # Browser Supabase client
-│   │   ├── server.ts               # Server/SSR Supabase client
-│   │   ├── auth-cache.ts           # Cached auth/session lookup
-│   │   └── use-realtime.ts         # Shared Supabase Realtime subscription hook
-│   ├── crm-relations.ts            # Cross-entity relationship helpers
-│   ├── crm-sync.ts                 # Bidirectional pipeline sync (Lead -> Account/Contact/Opportunity/Quote/Invoice + Case <-> Task)
-│   ├── due-date.ts                 # Urgent/non-urgent due-date badge logic
-│   └── sound.ts                    # Notification audio cues
+│   ├── db/
+│   │   ├── index.ts                      # Adapter factory (getDbAdapter, createDbAdapterFromConfig)
+│   │   ├── types.ts                      # Unified DbEngine, QueryRequest, QueryResponse, DbAdapter
+│   │   ├── config-store.ts               # AES-256-GCM encrypted runtime DB config (.crm-data/db-config.enc)
+│   │   ├── fluent-client.ts              # Drop-in Supabase-compatible fluent builder & auth shim
+│   │   ├── query-utils.ts                # Identifier validation, relation hints, filter evaluators
+│   │   ├── schema-sql.ts                 # Standalone PostgreSQL & MariaDB/MySQL schema bootstrapper
+│   │   └── adapters/                     # postgres.ts, mariadb.ts, mongodb.ts, firebase.ts, supabase.ts
+│   ├── auth/
+│   │   ├── session.ts                    # PBKDF2 password hashing + HMAC-SHA256 cookie sessions
+│   │   ├── super-admin.ts                # Dynamic role-based Super Admin guard
+│   │   └── team-access.ts                # Team RBAC module permissions
+│   ├── security/crypto.ts                # AES-256-GCM encryption for organization secrets
+│   ├── whitelabel/
+│   │   ├── config.ts                     # Dynamic public branding & server email config loader
+│   │   └── color-extract.ts              # Browser Canvas dominant palette extractor from uploaded logo
+│   ├── email/signature.ts                # Dynamic company-branded HTML/text email signatures
+│   └── supabase/                         # Drop-in client.ts, server.ts, auth-cache.ts, use-realtime.ts
 ├── components/crm/
-│   ├── CrmShell.tsx                # EspoCRM-style shell, GW branding, multi-entity search, live notifications
-│   ├── ActivityStream.tsx          # Unified entity activity timeline
-│   ├── DueDateBadge.tsx            # Due-date urgency indicator
-│   └── dashboard/                  # DashboardTabs, SalesPipelineFunnel, OpportunitiesBySourceChart, WeeklyCalendarDashlet, MemoDashlet, DashboardRealtimeListener
+│   ├── BrandingThemeProvider.tsx         # Live Dark/Light mode + CSS variable theme injector
+│   ├── WhiteLabelSettingsPanel.tsx       # Logo upload, theme picker, SMTP/API secrets, Domain DNS Analyzer
+│   ├── CrmShell.tsx                      # Dynamic-branded EspoCRM workspace shell
+│   └── dashboard/                        # Pipeline funnel, source charts, calendar, memo, realtime listener
 └── app/
-    ├── (crm)/                      # Authenticated CRM workspace
-    │   ├── page.tsx                # EspoCRM Dashboard (tabs, funnel, charts, calendar, memo, inbox)
-    │   ├── accounts/               # Companies / Accounts list & [id] detail (portal link generator, cases, tasks)
-    │   ├── contacts/, leads/, opportunities/, quotes/, invoices/
-    │   ├── tasks/, calendar/, calls/, meetings/
-    │   ├── cases/, documents/, knowledge-base/
-    │   ├── emails/, email-templates/, campaigns/
-    │   ├── teams/, workflows/, entity-manager/, custom/[entityId]/
-    │   ├── profile/, settings/
-    ├── portal/                     # Private Client Portal (/portal & /portal/c/[token])
-    ├── login/, reset-password/, auth/callback/
+    ├── setup/                            # 1-Click Multi-DB Setup Wizard (/setup)
+    ├── (crm)/                            # 25+ CRM modules (Leads, Accounts, Contacts, Opportunities, Quotes, Invoices, Cases, Tasks, Emails, Teams, Workflows, Entity Manager, Settings)
+    ├── portal/                           # Token-isolated Client Portal (/portal & /portal/c/[token])
+    ├── login/, reset-password/
     └── api/
-        ├── accounts/[id]/portal/   # Generate/manage private client portal tokens
-        ├── portal/[token]/         # Token-scoped client portal data & case submission (/cases)
-        ├── admin/users/, admin/stats/
+        ├── setup/                        # Multi-DB Test Connection + Schema Init + Super Admin provisioning
+        ├── db/query/                     # Authenticated Universal Query Gateway
+        ├── auth/                         # login, logout, me, update-password
+        ├── branding/                     # Public branding & theme endpoint
+        ├── admin/                        # whitelabel, email-dns (analyze/verify/cloudflare), users, stats
         ├── email/send/, email/inbound/
-        ├── lead-capture/[key]/     # Web-to-Lead endpoint
-        └── cron/workflows/         # Scheduled workflow execution (CRON_SECRET)
+        ├── portal/[token]/, lead-capture/[key]/, cron/workflows/
 ```
 
 ---
 
-## 3. Database & Security Model (`supabase/migrations/`)
-- **001–006:** Core CRM tables (Accounts, Contacts, Leads, Opportunities, Tasks, Calls, Meetings), Super Admin & invite-only auth, Cases, Documents, Campaigns, Email Templates, Quotes/Invoices, Knowledge Base, Portal, Teams, Emails/Workflows/Realtime, Custom Entity Manager.
-- **007–009:** Email RLS & threading (`007`), Profile avatar & email signature (`008`), Documents & Campaigns relations (`009`).
-- **010–013:** Bidirectional CRM entity sync (`010`), Client portal tokens (`011`), CRM Realtime publication (`012`), Bidirectional Case-Task sync (`013`).
-- **Auth & Isolation:** Invite-only auth; Super Admin locked to `nmahd123@gmail.com`; client portal routes (`/portal/c/[token]`, `/api/portal/[token]/*`) enforce strict token-based account isolation.
-
----
-
-## 4. Environment Variables (`.env.example`)
-- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
-- `EMAIL_DOMAIN`, `EMAIL_REPLY_DOMAIN`, `BREVO_INBOUND_SECRET`
-- `CRON_SECRET`
-
----
-
-## 5. Latest 5 Updates
-1. **`19256ee` (2026-12-13) — `feat(crm): rename Accounts/Companies, enforce portal isolation, and add bidirectional Case-Task sync`**
-   - Standardized Accounts/Companies naming across `CrmShell`, `accounts`, and `accounts/[id]`.
-   - Enforced strict token-scoped isolation in `/portal`, `/portal/c/[token]`, and `/api/portal/[token]/*`.
-   - Added bidirectional Case ↔ Task sync in `src/lib/crm-sync.ts` and `supabase/migrations/013_case_task_sync.sql`.
-
-2. **`a3803fd` (2026-12-13) — `feat: add CRM realtime sync hook and Gmail/EspoCRM 3-pane email workspace`**
-   - Added `src/lib/supabase/use-realtime.ts` and `DashboardRealtimeListener.tsx`, wired across CRM modules and `supabase/migrations/012_enable_crm_realtime.sql`.
-   - Rebuilt `src/app/(crm)/emails/page.tsx` into a 3-pane Gmail/EspoCRM workspace with live sync and thread controls.
-
-3. **`49579b8` (2026-12-13) — `feat: add bidirectional CRM pipeline sync and private client portal links`**
-   - Implemented `src/lib/crm-sync.ts` and `010_sync_crm_entities.sql` for bidirectional Lead/Opportunity/Quote/Invoice/Account pipeline sync.
-   - Added private tokenized client portal (`/portal/c/[token]`, `/api/accounts/[id]/portal`, `/api/portal/[token]/*`, `011_client_portal_tokens.sql`).
-
-4. **`9c6d1e2` (2026-12-13) — `feat(crm): polish GW email signature and add Dashboard tabs, KB/Documents trees & Cases presets`**
-   - Added `DashboardTabs.tsx`, tree views for Knowledge Base & Documents, Case quick presets, and polished `src/lib/email/signature.ts`.
-
-5. **`72f33cf` (2026-12-13) — `feat(crm): add GW branding, EspoCRM Calendar, multi-entity search, Tasks Kanban, Leads mass actions & Opportunities polish`**
-   - Added full EspoCRM Calendar (`src/app/(crm)/calendar/page.tsx`), GW `icon.svg` branding, multi-entity header search in `CrmShell.tsx`, Tasks Kanban board, and Leads mass actions.
+## 3. Latest 5 Updates
+1. **`be0a793` — Batch 5:** Universal base64 logo storage fallback for non-Supabase DBs, visibility-aware 15s polling fallback in `use-realtime.ts`, and `createUniversalAdminClient()` across all public/webhook routes.
+2. **`c3eb23e` — Batch 4:** Authenticated `/api/db/query` gateway, `fluent-client.ts` drop-in query/auth shim, and Multi-DB `/setup` wizard with **Test Connection**.
+3. **`9f3c5a6` — Batch 3:** Universal PBKDF2-SHA512 + HMAC-SHA256 `crm_session` cookie auth (`/api/auth/*`), `proxy.ts`, and `auth-cache.ts`.
+4. **`d21f835` — Batch 2:** Multi-DB adapter core (`PostgresAdapter`, `MariaDbAdapter`, `MongoAdapter`, `FirebaseAdapter`, `SupabaseAdapter`) + standalone SQL schema bootstrapper.
+5. **`f329216` — Batch 1:** Hosting-agnostic cleanup and Website/Domain DNS Analyzer (`node:dns/promises`) with custom MX/SPF/DKIM/DMARC + live verification.
