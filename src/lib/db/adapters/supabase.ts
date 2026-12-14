@@ -39,7 +39,7 @@ export class SupabaseAdapter implements DbAdapter {
     if (!this.postgresUri) {
       throw new Error('Postgres Connection URI is required to run Supabase SQL migrations.');
     }
-    const migrationsDir = path.join(process.cwd(), 'supabase', 'migrations');
+    const migrationsDir = path.join(process.cwd(), 'src', 'lib', 'db', 'migrations', 'supabase');
     const files = (await fs.readdir(migrationsDir))
       .filter((f) => f.endsWith('.sql'))
       .sort((a, b) => a.localeCompare(b));
