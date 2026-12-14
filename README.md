@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🚀 FREE ALTERNATIVE OF ESPOCRM — NEXT.JS + SUPABASE SETUP
+# 🚀 FREE ALTERNATIVE OF ESPOCRM — MULTI-DB NEXT.JS CRM
 
-### **100% Open-Source, White-Label CRM with 1-Click Database Setup, Auto-Color Dark Theme & One-Click Domain Email DNS**
+### **100% Open-Source, White-Label CRM with 1-Click Multi-Database Setup (PostgreSQL, MariaDB/MySQL, MongoDB, Firebase, Supabase), Logo-Adaptive Dark Theme & Universal Domain DNS Analyzer**
 
 [![Next.js](https://img.shields.io/badge/Next.js-16.5-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19.3-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
@@ -21,9 +21,9 @@ Traditional self-hosted CRMs (like EspoCRM PHP) require heavy Apache/Nginx + MyS
 
 ## Key Features
 
-- **1-Click `/setup` Installer Wizard:**
-  - Paste your **Supabase URL**, **Anon Key**, **Service Role Key**, and **Postgres Connection URI**.
-  - Automatically executes all **19 SQL migrations** (`001`–`019`), creates the `branding` Storage bucket, initializes Realtime, and creates your first **Super Admin** account.
+- **1-Click Multi-DB `/setup` Installer Wizard:**
+  - Connect **any database**: **PostgreSQL** (Neon, RDS, Railway, Local), **MariaDB / MySQL**, **MongoDB** (Atlas or Self-Hosted), **Firebase Firestore**, or **Supabase** (Cloud or Self-Hosted).
+  - Includes **Test Connection**, automatic schema/collection initialization, and first **Super Admin** provisioning with PBKDF2 + Signed HTTP-Only Cookie Auth (or native Supabase Auth).
 - **White-Label Branding & Logo-Adaptive Dark Theme:**
   - Upload any company logo in **Administration Settings** (`/settings`).
   - Automatically extracts dominant brand colors from your logo and applies them across **Dark Mode** (default) or **Light Mode**, Login, Client Portal, and Email Signatures.
@@ -58,10 +58,10 @@ Open `http://localhost:3000` — you will be automatically redirected to **`/set
 
 ### 3. Complete the 1-Click `/setup` Wizard
 
-1. Create a free project on [Supabase](https://supabase.com).
-2. Copy your **Project URL**, **Anon Key**, **Service Role Key**, and **Postgres Connection URI** (Transaction/Session Pooler).
+1. Pick your database engine (**PostgreSQL**, **MariaDB / MySQL**, **MongoDB**, **Firebase Firestore**, or **Supabase**).
+2. Paste your connection URI / credentials and click **Test Connection**.
 3. Enter your **Company Name**, optional **CRM Domain**, and **Super Admin** credentials.
-4. Click **Run 1-Click Setup** — all tables, RLS policies, Realtime, and your Super Admin account are provisioned automatically.
+4. Click **Run 1-Click Multi-DB Setup** — all tables/collections and your Super Admin account are provisioned automatically.
 
 ### 4. Deploy Anywhere (Docker, VPS, Coolify, Railway, Render, Vercel)
 

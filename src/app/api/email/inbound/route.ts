@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createUniversalAdminClient } from '@/lib/supabase/server';
 import { getServerEmailConfig } from '@/lib/whitelabel/config';
 import { extractCleanReplyText } from '@/lib/email/clean-reply';
 
@@ -82,7 +82,7 @@ export async function POST(request: Request) {
         ? payload
         : [payload];
 
-    const admin = createAdminClient();
+    const admin = await createUniversalAdminClient();
     const emailDomain = emailCfg.emailDomain;
     const replyDomain = emailCfg.emailReplyDomain;
 

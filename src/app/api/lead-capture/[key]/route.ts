@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createUniversalAdminClient } from '@/lib/supabase/server';
 
 const captureSchema = z.object({
   firstName: z.string().trim().max(120).optional().default(''),
@@ -27,7 +27,7 @@ export async function POST(
       return NextResponse.json({ error: 'Invalid API key' }, { status: 401 });
     }
 
-    const admin = createAdminClient();
+    const admin = await createUniversalAdminClient();
     const { data: keyRecord, error: keyError } = await admin
       .from('lead_capture_keys')
       .select('id, default_source, is_active')

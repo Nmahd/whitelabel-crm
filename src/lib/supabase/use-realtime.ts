@@ -63,6 +63,36 @@ export function useRealtimeRefresh({
       }, debounceMs);
     };
 
+    const isSupabaseBrowser = Boolean(
+      process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    );
+
+    if (!isSupabaseBrowser) {
+      void Promise.resolve().then(() => {
+        if (active) setStatus('live');
+      });
+      const pollId = setInterval(() => {
+        if (active && document.visibilityState === 'visible') {
+          scheduleRefresh();
+        }
+      }, 15_000);
+
+      const handleVisibility = () => {
+        if (document.visibilityState === 'visible') scheduleRefresh();
+      };
+      if (refreshOnFocus) {
+        document.addEventListener('visibilitychange', handleVisibility);
+      }
+      return () => {
+        active = false;
+        clearInterval(pollId);
+        if (timer) clearTimeout(timer);
+        if (refreshOnFocus) {
+          document.removeEventListener('visibilitychange', handleVisibility);
+        }
+      };
+    }
+
     const name = `crm-rt-${channelKey || tableList.join('-')}-${Math.random()
       .toString(36)
       .slice(2, 8)}`;

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createUniversalAdminClient } from '@/lib/supabase/server';
 
 function timingSafeMatch(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const admin = createAdminClient();
+    const admin = await createUniversalAdminClient();
     const nowIso = new Date().toISOString();
     const staleCutoffIso = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
 

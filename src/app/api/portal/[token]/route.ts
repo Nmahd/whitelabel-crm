@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createUniversalAdminClient } from '@/lib/supabase/server';
 import { resolvePortalRequestStatus } from '@/lib/crm-sync';
 
 const TOKEN_REGEX = /^[a-f0-9]{32,128}$/i;
@@ -39,7 +39,7 @@ export async function GET(
       );
     }
 
-    const admin = createAdminClient();
+    const admin = await createUniversalAdminClient();
     const { data: account, error: accErr } = await admin
       .from('accounts')
       .select('id, name, email, phone, billing_address, portal_enabled')

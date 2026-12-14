@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createUniversalAdminClient } from '@/lib/supabase/server';
 import { resolvePortalRequestStatus } from '@/lib/crm-sync';
 
 const TOKEN_REGEX = /^[a-f0-9]{32,128}$/i;
@@ -38,7 +38,7 @@ export async function POST(
       );
     }
 
-    const admin = createAdminClient();
+    const admin = await createUniversalAdminClient();
     const { data: account, error: accErr } = await admin
       .from('accounts')
       .select('id, name, assigned_user_id, portal_enabled')

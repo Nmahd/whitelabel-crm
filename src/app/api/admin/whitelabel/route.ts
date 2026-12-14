@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createClient, createUniversalAdminClient } from '@/lib/supabase/server';
+import { loadDbConfig } from '@/lib/db';
 import { isSuperAdminUser } from '@/lib/auth/super-admin';
 import { decryptJsonSecret, encryptJsonSecret } from '@/lib/security/crypto';
 import type { EncryptedOrgSecrets } from '@/lib/whitelabel/config';
@@ -219,20 +220,29 @@ export async function POST(request: Request) {
       );
     }
 
-    const filePath = `logo-${Date.now()}.${ext}`;
-    const { error: uploadErr } = await ctx.admin.storage
-      .from('branding')
-      .upload(filePath, bytes, {
-        contentType: file.type || `image/${ext === 'svg' ? 'svg+xml' : ext}`,
-        upsert: true,
-      });
+    const cfg = await loadDbConfig();
+    let logoUrl = '';
 
-    if (uploadErr) {
-      return NextResponse.json({ error: uploadErr.message }, { status: 500 });
+    if (cfg?.engine === 'supabase' && ctx.admin.storage) {
+      const filePath = `logo-${Date.now()}.${ext}`;
+      const { error: uploadErr } = await ctx.admin.storage
+        .from('branding')
+        .upload(filePath, bytes, {
+          contentType: file.type || `image/${ext === 'svg' ? 'svg+xml' : ext}`,
+          upsert: true,
+        });
+
+      if (!uploadErr) {
+        const { data: pub } = ctx.admin.storage.from('branding').getPublicUrl(filePath);
+        logoUrl = pub.publicUrl;
+      }
     }
 
-    const { data: pub } = ctx.admin.storage.from('branding').getPublicUrl(filePath);
-    const logoUrl = pub.publicUrl;
+    // Universal fallback (Postgres, MariaDB, MongoDB, Firebase, or stateless hosts)
+    if (!logoUrl) {
+      const mime = ext === 'svg' ? 'image/svg+xml' : ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+      logoUrl = `data:${mime};base64,${Buffer.from(bytes).toString('base64')}`;
+    }
 
     await ctx.admin
       .from('organization_settings')
