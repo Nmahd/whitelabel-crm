@@ -1,10 +1,13 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { SESSION_COOKIE_NAME, verifySessionToken } from '@/lib/auth/session';
+import { loadDbConfig } from '@/lib/db';
 
 const PUBLIC_PATHS = [
   '/setup',
   '/api/setup',
   '/api/branding',
+  '/api/auth',
   '/login',
   '/reset-password',
   '/auth/callback',
@@ -26,46 +29,68 @@ export async function proxy(request: NextRequest) {
   }
 
   const isPublic = PUBLIC_PATHS.some((prefix) => pathname.startsWith(prefix));
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  if (!url || !anonKey) {
+  // 1. Check Universal Signed Session Cookie (works for Postgres, MariaDB, MongoDB, Firebase)
+  const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const universalUser = verifySessionToken(sessionCookie);
+  if (universalUser) {
+    if (pathname === '/login') {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+    return NextResponse.next();
+  }
+
+  // 2. Check active DB configuration
+  const dbCfg = await loadDbConfig();
+  if (!dbCfg) {
     if (isPublic) return NextResponse.next();
     return NextResponse.redirect(new URL('/setup', request.url));
   }
 
-  let response = NextResponse.next({ request });
+  // 3. If Supabase engine, verify Supabase SSR session
+  if (dbCfg.engine === 'supabase' && dbCfg.supabaseUrl && dbCfg.supabaseAnonKey) {
+    let response = NextResponse.next({ request });
 
-  const supabase = createServerClient(url, anonKey, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
+    const supabase = createServerClient(dbCfg.supabaseUrl, dbCfg.supabaseAnonKey, {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options)
+          );
+        },
       },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options)
-        );
-      },
-    },
-  });
+    });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-  if (!user && !isPublic) {
+    if (!user && !isPublic) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('redirect', pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+
+    if (user && pathname === '/login') {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+
+    return response;
+  }
+
+  // 4. Non-Supabase engine with no universal session cookie
+  if (!isPublic) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('redirect', pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && pathname === '/login') {
-    return NextResponse.redirect(new URL('/', request.url));
-  }
-
-  return response;
+  return NextResponse.next();
 }
 
 export const config = {

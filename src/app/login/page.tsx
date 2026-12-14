@@ -21,16 +21,20 @@ export default function LoginPage() {
     setMessage('');
 
     try {
-      const supabase = createClient();
-
       if (mode === 'login') {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Authentication failed.');
         setStatus('success');
         setMessage('Signed in successfully. Redirecting...');
         router.push('/');
         router.refresh();
       } else {
+        const supabase = createClient();
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
         });
